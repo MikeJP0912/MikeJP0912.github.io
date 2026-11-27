@@ -9,7 +9,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { makeTextures } from './textures.js?v=3';
+import { makeTextures } from './textures.js?v=4';
 
 const section = document.getElementById('meiyuan');
 const canvas = document.getElementById('meiyuanCanvas');
@@ -308,7 +308,6 @@ function triplanar(spec) {
   mat.customProgramCacheKey = () => `tri-${spec.tri}-${spec.top}-${!!spec.vcol}-${!!spec.mask}`;
   return mat;
 }
-const SOHO_OFF = new THREE.Vector3(); // the SOHO group's explode offset, so its panel colours stay put on the facade
 const imgLoader = new THREE.TextureLoader();
 // site ground: the masterplan PSD's paving layers (no shadows / linework / roofs), same crop as the colour layer
 const SITE_GROUND = imgLoader.load('assets/textures/meiyuan_ground.webp', () => { needsRender = true; });
@@ -328,31 +327,8 @@ function baseMaterial(key) {
     color: 0x5f7584, roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.6 });
   if (spec.glass === 'light') return new THREE.MeshStandardMaterial({ // pale sky-reflecting glass, reads light from above
     color: 0xc9d6de, roughness: 0.12, metalness: 0.05, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.1 });
-  if (spec.glass === 'pastel') { // opaque infill panels, one pastel colour per 1.6 m x 3.4 m panel (hashed in place)
-    const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 0.5 });
-    m.onBeforeCompile = sh => {
-      sh.uniforms.uOff = { value: SOHO_OFF };
-      sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vPanelPos;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPanelPos = (modelMatrix * vec4(position, 1.0)).xyz;');
-      sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vPanelPos; uniform vec3 uOff;')
-        .replace('#include <map_fragment>', `#include <map_fragment>
-          {
-            vec3 cp = floor((vPanelPos - uOff) / vec3(2.4, 3.4, 2.4));
-            float hh = fract(sin(dot(cp, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
-            vec3 pc = hh < 0.28 ? vec3(0.96, 0.965, 0.955)
-                    : hh < 0.45 ? vec3(0.94, 0.62, 0.68)
-                    : hh < 0.62 ? vec3(0.55, 0.74, 0.90)
-                    : hh < 0.78 ? vec3(0.70, 0.85, 0.55)
-                    : hh < 0.90 ? vec3(0.96, 0.86, 0.50)
-                    : vec3(0.78, 0.70, 0.90);
-            diffuseColor.rgb *= pc;
-          }`);
-    };
-    m.customProgramCacheKey = () => 'pastel-panels';
-    return m;
-  }
+  if (spec.glass === 'pastel') // opaque infill panels: one pastel colour per pane between the facade's mullions
+    return new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.4, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 0.5 });
   if (spec.glass === 'frosted') return new THREE.MeshStandardMaterial({
     color: 0xe9eef0, roughness: 0.35, metalness: 0, transparent: true, opacity: 0.82, side: THREE.DoubleSide });
   if (spec.image) {
@@ -435,6 +411,88 @@ function buildOuterCity(occupied) {
 // see-through massing for the buildings around the site. A depth-only copy is drawn after every solid object,
 // so each building shows just its nearest faces (no doubled back walls) blended at GHOST_OPACITY over what is behind.
 const GHOST_OPACITY = 0.5;
+// ---------- SOHO pastel glass: cut along the facade's own mullions / transoms / floor slabs, one colour per pane ----------
+const PASTELS = [[0.28, [0.96, 0.965, 0.955]], [0.45, [0.94, 0.62, 0.68]], [0.62, [0.55, 0.74, 0.90]],
+  [0.78, [0.70, 0.85, 0.55]], [0.90, [0.96, 0.86, 0.50]], [1.01, [0.78, 0.70, 0.90]]];
+function pastelOf(a, b, c) {
+  const s = Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453, h = s - Math.floor(s);
+  return PASTELS.find(([t]) => h < t)[1];
+}
+// bounding boxes of the connected pieces of a mesh (vertices welded by position), in the mesh's parent space
+function pieceBoxes(mesh) {
+  const g = mesh.geometry, p = g.attributes.position, n = p.count, e = mesh.matrix.elements;
+  const par = new Int32Array(n); for (let i = 0; i < n; i++) par[i] = i;
+  const find = i => { while (par[i] !== i) { par[i] = par[par[i]]; i = par[i]; } return i; };
+  const join = (a, b) => { a = find(a); b = find(b); if (a !== b) par[a] = b; };
+  const seen = new Map();
+  for (let i = 0; i < n; i++) {
+    const k = `${p.getX(i).toFixed(3)},${p.getY(i).toFixed(3)},${p.getZ(i).toFixed(3)}`;
+    if (seen.has(k)) join(i, seen.get(k)); else seen.set(k, i);
+  }
+  const ix = g.index ? g.index.array : null, tc = ix ? ix.length : n;
+  for (let t = 0; t < tc; t += 3) { const a = ix ? ix[t] : t, b = ix ? ix[t + 1] : t + 1, c = ix ? ix[t + 2] : t + 2; join(a, b); join(b, c); }
+  const boxes = new Map();
+  for (let i = 0; i < n; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const w = [e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]];
+    const r = find(i); let b = boxes.get(r);
+    if (!b) boxes.set(r, b = { min: [...w], max: [...w] });
+    for (let j = 0; j < 3; j++) { b.min[j] = Math.min(b.min[j], w[j]); b.max[j] = Math.max(b.max[j], w[j]); }
+  }
+  return [...boxes.values()].map(b => ({ ...b, c: b.min.map((v, j) => (v + b.max[j]) / 2), d: b.min.map((v, j) => b.max[j] - v) }));
+}
+function splitGlassByFrames(glass, facade, frame) {
+  const bars = pieceBoxes(facade), slabs = frame ? pieceBoxes(frame).filter(b => b.d[1] < 0.8 && b.d[0] > 3 && b.d[2] > 3) : [];
+  const THIN = 0.7, LONG = 1.5, NEAR = 1.2;
+  const vert = bars.filter(b => b.d[0] < THIN && b.d[2] < THIN && b.d[1] > LONG);           // mullions
+  const horX = bars.filter(b => b.d[1] < THIN && b.d[2] < THIN && b.d[0] > LONG);           // transoms along x
+  const horZ = bars.filter(b => b.d[1] < THIN && b.d[0] < THIN && b.d[2] > LONG);           // transoms along z
+  const g = glass.geometry.index ? glass.geometry.toNonIndexed() : glass.geometry;
+  const p = g.attributes.position, e = glass.matrix.elements, inv = glass.matrix.clone().invert().elements;
+  const W = i => [e[0] * p.getX(i) + e[4] * p.getY(i) + e[8] * p.getZ(i) + e[12], e[1] * p.getX(i) + e[5] * p.getY(i) + e[9] * p.getZ(i) + e[13], e[2] * p.getX(i) + e[6] * p.getY(i) + e[10] * p.getZ(i) + e[14]];
+  const cut = (poly, ax, v) => { // split a convex polygon by the plane coord[ax] = v
+    const lo = [], hi = [];
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i], b = poly[(i + 1) % poly.length], da = a[ax] - v, db = b[ax] - v;
+      if (da <= 0) lo.push(a); if (da >= 0) hi.push(a);
+      if ((da < 0 && db > 0) || (da > 0 && db < 0)) { const t = da / (da - db), q = a.map((x, j) => x + (b[j] - x) * t); lo.push(q); hi.push(q); }
+    }
+    return [lo, hi].filter(q => q.length >= 3);
+  };
+  const outP = [], outC = [];
+  for (let t = 0; t < p.count; t += 3) {
+    const tri = [W(t), W(t + 1), W(t + 2)];
+    const u1 = tri[1].map((v, j) => v - tri[0][j]), u2 = tri[2].map((v, j) => v - tri[0][j]);
+    const nrm = [Math.abs(u1[1] * u2[2] - u1[2] * u2[1]), Math.abs(u1[2] * u2[0] - u1[0] * u2[2]), Math.abs(u1[0] * u2[1] - u1[1] * u2[0])];
+    const mn = [0, 1, 2].map(j => Math.min(tri[0][j], tri[1][j], tri[2][j])), mx = [0, 1, 2].map(j => Math.max(tri[0][j], tri[1][j], tri[2][j]));
+    let pieces = [tri], ua = -1, plane = 0, uBreaks = [], vBreaks = [];
+    if (nrm[1] < Math.max(nrm[0], nrm[2])) {                       // a wall: facing x or z
+      const na = nrm[0] > nrm[2] ? 0 : 2; ua = 2 - na; plane = (mn[na] + mx[na]) / 2;
+      const near = b => Math.abs(b.c[na] - plane) < NEAR;
+      const overl = (b, ax) => b.max[ax] > mn[ax] - 0.05 && b.min[ax] < mx[ax] + 0.05;
+      uBreaks = vert.filter(b => near(b) && overl(b, 1)).map(b => b.c[ua]);
+      vBreaks = (ua === 0 ? horX : horZ).filter(b => near(b) && overl(b, ua)).map(b => b.c[1])
+        .concat(slabs.filter(b => b.min[na] - NEAR < plane && b.max[na] + NEAR > plane && overl(b, ua)).map(b => b.c[1]));
+      for (const [ax, list] of [[ua, uBreaks], [1, vBreaks]])
+        for (const v of list) if (v > mn[ax] + 0.02 && v < mx[ax] - 0.02) pieces = pieces.flatMap(q => cut(q, ax, v));
+    }
+    for (const q of pieces) {
+      const c = [0, 1, 2].map(j => q.reduce((s, v) => s + v[j], 0) / q.length);
+      const below = (list, x) => list.reduce((m, v) => (v <= x + 1e-3 && v > m ? v : m), -999);
+      const col = ua < 0 ? pastelOf(Math.floor(c[0] / 3), Math.floor(c[1]), Math.floor(c[2] / 3))
+        : pastelOf(Math.round(plane * 2), Math.round(below(uBreaks, c[ua]) * 10), Math.round(below(vBreaks, c[1]) * 10));
+      for (let k = 1; k < q.length - 1; k++) for (const v of [q[0], q[k], q[k + 1]]) {
+        outP.push(inv[0] * v[0] + inv[4] * v[1] + inv[8] * v[2] + inv[12], inv[1] * v[0] + inv[5] * v[1] + inv[9] * v[2] + inv[13], inv[2] * v[0] + inv[6] * v[1] + inv[10] * v[2] + inv[14]);
+        outC.push(...col);
+      }
+    }
+  }
+  const ng = new THREE.BufferGeometry();
+  ng.setAttribute('position', new THREE.Float32BufferAttribute(outP, 3));
+  ng.setAttribute('color', new THREE.Float32BufferAttribute(outC, 3));
+  ng.computeVertexNormals();
+  glass.geometry = ng;
+}
 function ghost(mesh) {
   const m = mesh.material;
   const pre = new THREE.Mesh(mesh.geometry, new THREE.MeshBasicMaterial({ colorWrite: false, side: m.side,
@@ -517,6 +575,11 @@ loader.load('assets/models/meiyuan.glb', gltf => {
   if (groups.outer) ghost(groups.outer.children[0]);
   // rooftop equipment removed (buildRoofKit kept below, unused)
   buildTags();
+  {
+    const sk = k => groups.soho?.children.find(o => o.isMesh && o.userData.key === k);
+    const sg = sk('soho_glass'), sf = sk('soho_facade');
+    if (sg && sf) try { splitGlassByFrames(sg, sf, sk('soho_frame')); } catch (err) { console.warn('SOHO glass split', err); }
+  }
   captureRestBoxes();
   // no trees (street trees removed on request; buildTrees() and meiyuan_trees.json are kept if they come back)
   loadingEl.classList.add('done');
@@ -1104,7 +1167,6 @@ function applyState(Pn) {
     // lift first (roof + truss), then every layer settles at its exploded height
     grp.position.set(0, li * lift * (1 - spread) + ex * spread, 0);
   }
-  if (groups.soho) SOHO_OFF.copy(groups.soho.position);
   // surrounding city sinks into the ground while the design is exploded (no transparency artefacts)
   const ctx = 1 - ramp(p, 0.44, 0.52) * (1 - ramp(p, 0.70, 0.78));
   for (const g of ['context', 'outer']) if (groups[g]) {
