@@ -9,7 +9,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { makeTextures } from './textures.js?v=2';
+import { makeTextures } from './textures.js?v=3';
 
 const section = document.getElementById('meiyuan');
 const canvas = document.getElementById('meiyuanCanvas');
@@ -317,8 +317,6 @@ SITE_GROUND.wrapS = SITE_GROUND.wrapT = THREE.ClampToEdgeWrapping;
 SITE_GROUND.anisotropy = renderer.capabilities.getMaxAnisotropy();
 function materialFor(group, key) {
   if (key === 'canopy' && group === 'canopy') key = 'canopySkin';
-  // the new hotel is modelled partly on the heritage layers: render it in white concrete too
-  if (group === 'hotel' && (key === 'hb_wall' || key === 'hb_detail')) key = 'white';
   const mat = baseMaterial(key);
   if (!mat.transparent) Object.assign(mat, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }); // room for edge lines
   return addDiag(mat, key);
@@ -484,6 +482,10 @@ loader.load('assets/models/meiyuan.glb', gltf => {
   for (const m of meshes) {
     const name = m.name.includes('__') ? m.name : (m.parent?.name || 'context__misc');
     let [group, key] = name.split('__');
+    // the small building north of the hotel (hb_* layers in the hotel group) is a protected heritage building:
+    // heritage materials, explode, zoning colour; kept out of the heritage tag's anchor box
+    const movedHeritage = group === 'hotel' && key.startsWith('hb_');
+    if (movedHeritage) group = 'heritage';
     const mat = materialFor(group, key);
     if (group === 'canopy' && key === 'canopy') addRidgeMono(mat); // the woven skin (not the red arches)
     if (GROUND_KEYS.has(key)) group = 'ground';
@@ -491,6 +493,7 @@ loader.load('assets/models/meiyuan.glb', gltf => {
     if (key === 'ctx_ground' || key === 'ctx_sidewalk' || key === 'paving') occMeshes.push(m);
     const mesh = new THREE.Mesh(m.geometry, mat);
     mesh.userData.key = key;
+    if (movedHeritage) mesh.userData.noTag = true;
     mesh.castShadow = !mat.transparent;
     mesh.receiveShadow = true;
     m.updateWorldMatrix(true, false);
@@ -765,7 +768,8 @@ function buildTags() {
     el.dataset.key = 'tag.' + g;
     el.textContent = window.t ? window.t(el.dataset.key) : g;
     labelsEl.appendChild(el);
-    const box = new THREE.Box3().setFromObject(groups[g]);
+    const box = new THREE.Box3();
+    for (const o of groups[g].children) if (!o.userData.noTag) box.expandByObject(o);
     // anchor in rest position: the group may already be offset by the current scroll state
     const anchor = new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y + 4, (box.min.z + box.max.z) / 2).sub(groups[g].position);
     tags[g] = { el, anchor };
