@@ -988,7 +988,7 @@ function cameraAt(p) {
 // at = base-timeline moment the chapter plays at, len = its scroll length (in base-timeline units), stops = local
 // positions the next-scene arrow halts at
 const CHAPTERS = [
-  { id: 'district', at: 0.29,  len: 0.30, stops: [0.14, 0.28, 0.42, 0.56, 0.70, 0.84] },
+  { id: 'district', at: 0.29,  len: 0.10, stops: [0.55] },
   { id: 'roofgen',  at: 0.54,  len: 0.15, stops: [0.30, 0.56, 0.90] },
   { id: 'zoning',   at: 0.69,  len: 0.10, stops: [0.84] },
   { id: 'flow',     at: 0.975, len: 0.15, stops: [0.27, 0.45, 0.63, 0.86] },
@@ -1016,11 +1016,8 @@ function toP(u, ch = null, t = 0) {
 }
 const chapterIn = (tl, id) => tl.ch === id ? ramp(tl.t, 0, 0.07) * (1 - ramp(tl.t, 0.93, 1)) : 0;
 const distEl = document.getElementById('meiyuanDistrict');
-const DL = ['roads', 'public', 'iconic', 'intervention', 'function', 'landscape'];
-const dImgs = distEl ? Object.fromEntries([...distEl.querySelectorAll('[data-dl]')].map(e => [e.dataset.dl, e])) : {};
-const dSteps = distEl ? [...distEl.querySelectorAll('.d-steps li')] : [];
-const dKeys = distEl ? [...distEl.querySelectorAll('.d-keys > div')] : [];
-const dFig = distEl?.querySelector('.d-fig');
+const dCards = distEl ? [...distEl.querySelectorAll('.d-card')] : [];
+const dLayers = dCards.map(c => c.querySelector('.d-layer'));
 const chapEls = Object.fromEntries([...section.querySelectorAll('.chap')].map(e => [e.dataset.ch, e]));
 let chapterNow = { u: 0, ch: null, t: 0 };
 function updateDistrict(tl) {
@@ -1029,17 +1026,14 @@ function updateDistrict(tl) {
   distEl.style.opacity = on.toFixed(3);
   distEl.style.visibility = on > 0.001 ? 'visible' : 'hidden';
   if (on <= 0.001) return;
-  dFig.style.transform = `scale(${(0.96 + 0.04 * on).toFixed(4)})`;
-  const x = (tl.t - 0.07) / 0.14; // theme index 0..6
-  DL.forEach((k, i) => {
-    const vin = ramp(x, i - 0.1, i + 0.3), vout = i === DL.length - 1 ? 0 : ramp(x, i + 0.9, i + 1.1);
-    const img = dImgs[k]; if (!img) return;
-    img.style.opacity = (vin * (1 - vout)).toFixed(3);
-    img.style.clipPath = vin < 1 ? `inset(0 ${((1 - vin) * 100).toFixed(1)}% 0 0)` : '';
+  // the six themes as one sheet: cards come up one after another, each layer wipes in over its base map
+  dCards.forEach((c, i) => {
+    const v = ramp(tl.t, 0.03 + i * 0.045, 0.13 + i * 0.045);
+    c.style.opacity = v.toFixed(3);
+    c.style.transform = v < 1 ? `translateY(${((1 - v) * 10).toFixed(1)}px)` : '';
+    const w = ramp(tl.t, 0.08 + i * 0.045, 0.24 + i * 0.045);
+    if (dLayers[i]) dLayers[i].style.clipPath = w < 1 ? `inset(0 ${((1 - w) * 100).toFixed(1)}% 0 0)` : '';
   });
-  const act = Math.max(0, Math.min(DL.length - 1, Math.floor(x + 0.1)));
-  dSteps.forEach((li, i) => li.classList.toggle('on', i === act));
-  dKeys.forEach((d, i) => d.classList.toggle('on', i === act));
 }
 function showChap(id, on) {
   const el = chapEls[id]; if (!el) return;

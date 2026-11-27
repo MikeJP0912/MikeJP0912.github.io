@@ -64,37 +64,43 @@
         </div>
         <!-- district analysis (现状分析), Sasaki-style layers on paper: played as a chapter inside the location map -->
         <div class="district" id="meiyuanDistrict" aria-label="Existing conditions of the Meiyuan New Village district">
-          <figure class="d-fig">
-            <img data-dl="base" src="assets/analysis/district/base.webp" alt="" decoding="async">
-            <img data-dl="roads" src="assets/analysis/district/roads.webp" alt="" decoding="async">
-            <img data-dl="public" src="assets/analysis/district/public.webp" alt="" decoding="async">
-            <img data-dl="iconic" src="assets/analysis/district/iconic.webp" alt="" decoding="async">
-            <img data-dl="intervention" src="assets/analysis/district/intervention.webp" alt="" decoding="async">
-            <img data-dl="function" src="assets/analysis/district/function.webp" alt="" decoding="async">
-            <img data-dl="landscape" src="assets/analysis/district/landscape.webp" alt="" decoding="async">
-            <span class="d-site"><i></i><b data-i18n="d.site">Site · 2.7 ha</b></span>
-            <svg class="d-north" viewBox="0 0 24 44" aria-hidden="true"><path d="M12 3 L19 24 L12 19 L5 24 Z"/><text x="12" y="40">N</text></svg>
-          </figure>
-          <aside class="d-panel">
+          <header class="d-head">
             <p class="d-eyebrow" data-i18n="d.eyebrow">Existing conditions</p>
             <h3 data-i18n="d.title">Meiyuan New Village district</h3>
-            <ol class="d-steps">
-              <li data-k="roads"><b>01</b><span data-i18n="d.roads">Road system</span></li>
-              <li data-k="public"><b>02</b><span data-i18n="d.public">Public space</span></li>
-              <li data-k="iconic"><b>03</b><span data-i18n="d.iconic">Iconic buildings</span></li>
-              <li data-k="intervention"><b>04</b><span data-i18n="d.intervention">Architectural intervention</span></li>
-              <li data-k="function"><b>05</b><span data-i18n="d.function">Building function</span></li>
-              <li data-k="landscape"><b>06</b><span data-i18n="d.landscape">Landscape resources</span></li>
-            </ol>
-            <div class="d-keys">
-              <div data-k="roads"><span><i style="--c:#7b8794"></i><em data-i18n="d.k.motor">Motor vehicle</em></span><span><i style="--c:#f7a823"></i><em data-i18n="d.k.mixed">Mixed traffic</em></span><span><i style="--c:#ef3e6b"></i><em data-i18n="d.k.walk">Walk</em></span></div>
-              <div data-k="public"><span><i style="--c:#ff6a3d"></i><em data-i18n="d.k.squares">Squares</em></span><span><i style="--c:#7dc242"></i><em data-i18n="d.k.belt">Landscape belt along the river</em></span></div>
-              <div data-k="iconic"><span><i style="--c:#ff5b3a"></i><em data-i18n="d.k.iconic">Iconic / historic buildings</em></span></div>
-              <div data-k="intervention"><span><i style="--c:#36475f"></i><em data-i18n="d.k.remove">Remove</em></span><span><i style="--c:#c3c8cd"></i><em data-i18n="d.k.keep">Keep original</em></span><span><i style="--c:#13a8a8"></i><em data-i18n="d.k.replace">Functional replacement</em></span><span><i style="--c:#ef3e6b"></i><em data-i18n="d.k.facade">Facade renovation &amp; functional replacement</em></span></div>
-              <div data-k="function"><span><i style="--c:#ef3e5b"></i><em data-i18n="d.k.retail">Retail</em></span><span><i style="--c:#2aa7df"></i><em data-i18n="d.k.leisure">Leisure</em></span><span><i style="--c:#f7b52c"></i><em data-i18n="d.k.office">Office</em></span><span><i style="--c:#8c62c4"></i><em data-i18n="d.k.culture">Culture</em></span><span><i style="--c:#e17bc4"></i><em data-i18n="d.k.homestay">Culture &amp; homestay</em></span><span><i style="--c:#139f7e"></i><em data-i18n="d.k.hotel">Office &amp; hotel</em></span></div>
-              <div data-k="landscape"><span><i style="--c:#2f9fe8"></i><em data-i18n="d.k.river">River</em></span><span><i class="dot" style="--c:#189660"></i><em data-i18n="d.k.plane">Plane trees</em></span><span><i class="dot" style="--c:#a6d55a"></i><em data-i18n="d.k.camphor">Camphor trees along the river</em></span></div>
-            </div>
-          </aside>
+            <p class="d-note"><i class="d-ring"></i><span data-i18n="d.site">Site · 2.7 ha</span><svg class="d-north" viewBox="0 0 24 44" aria-hidden="true"><path d="M12 3 L19 24 L12 19 L5 24 Z"/><text x="12" y="40">N</text></svg></p>
+          </header>
+          <div class="d-grid">
+            <figure class="d-card" data-k="roads">
+              <div class="d-map"><img src="assets/analysis/district/base.webp" alt="" decoding="async"><img class="d-layer" src="assets/analysis/district/roads.webp" alt="" decoding="async"><i class="d-ring"></i></div>
+              <figcaption><b>01</b><strong data-i18n="d.roads">Road system</strong></figcaption>
+              <div class="d-keys"><span><i style="--c:#7b8794"></i><em data-i18n="d.k.motor">Motor vehicle</em></span><span><i style="--c:#f7a823"></i><em data-i18n="d.k.mixed">Mixed traffic</em></span><span><i style="--c:#ef3e6b"></i><em data-i18n="d.k.walk">Walk</em></span></div>
+            </figure>
+            <figure class="d-card" data-k="public">
+              <div class="d-map"><img src="assets/analysis/district/base.webp" alt="" decoding="async"><img class="d-layer" src="assets/analysis/district/public.webp" alt="" decoding="async"><i class="d-ring"></i></div>
+              <figcaption><b>02</b><strong data-i18n="d.public">Public space</strong></figcaption>
+              <div class="d-keys"><span><i style="--c:#ff6a3d"></i><em data-i18n="d.k.squares">Squares</em></span><span><i style="--c:#7dc242"></i><em data-i18n="d.k.belt">Landscape belt along the river</em></span></div>
+            </figure>
+            <figure class="d-card" data-k="iconic">
+              <div class="d-map"><img src="assets/analysis/district/base.webp" alt="" decoding="async"><img class="d-layer" src="assets/analysis/district/iconic.webp" alt="" decoding="async"><i class="d-ring"></i></div>
+              <figcaption><b>03</b><strong data-i18n="d.iconic">Iconic buildings</strong></figcaption>
+              <div class="d-keys"><span><i style="--c:#ff5b3a"></i><em data-i18n="d.k.iconic">Iconic / historic buildings</em></span></div>
+            </figure>
+            <figure class="d-card" data-k="intervention">
+              <div class="d-map"><img src="assets/analysis/district/base.webp" alt="" decoding="async"><img class="d-layer" src="assets/analysis/district/intervention.webp" alt="" decoding="async"><i class="d-ring"></i></div>
+              <figcaption><b>04</b><strong data-i18n="d.intervention">Architectural intervention</strong></figcaption>
+              <div class="d-keys"><span><i style="--c:#36475f"></i><em data-i18n="d.k.remove">Remove</em></span><span><i style="--c:#c3c8cd"></i><em data-i18n="d.k.keep">Keep original</em></span><span><i style="--c:#13a8a8"></i><em data-i18n="d.k.replace">Functional replacement</em></span><span><i style="--c:#ef3e6b"></i><em data-i18n="d.k.facade">Facade renovation &amp; functional replacement</em></span></div>
+            </figure>
+            <figure class="d-card" data-k="function">
+              <div class="d-map"><img src="assets/analysis/district/base.webp" alt="" decoding="async"><img class="d-layer" src="assets/analysis/district/function.webp" alt="" decoding="async"><i class="d-ring"></i></div>
+              <figcaption><b>05</b><strong data-i18n="d.function">Building function</strong></figcaption>
+              <div class="d-keys"><span><i style="--c:#ef3e5b"></i><em data-i18n="d.k.retail">Retail</em></span><span><i style="--c:#2aa7df"></i><em data-i18n="d.k.leisure">Leisure</em></span><span><i style="--c:#f7b52c"></i><em data-i18n="d.k.office">Office</em></span><span><i style="--c:#8c62c4"></i><em data-i18n="d.k.culture">Culture</em></span><span><i style="--c:#e17bc4"></i><em data-i18n="d.k.homestay">Culture &amp; homestay</em></span><span><i style="--c:#139f7e"></i><em data-i18n="d.k.hotel">Office &amp; hotel</em></span></div>
+            </figure>
+            <figure class="d-card" data-k="landscape">
+              <div class="d-map"><img src="assets/analysis/district/base.webp" alt="" decoding="async"><img class="d-layer" src="assets/analysis/district/landscape.webp" alt="" decoding="async"><i class="d-ring"></i></div>
+              <figcaption><b>06</b><strong data-i18n="d.landscape">Landscape resources</strong></figcaption>
+              <div class="d-keys"><span><i style="--c:#2f9fe8"></i><em data-i18n="d.k.river">River</em></span><span><i class="dot" style="--c:#189660"></i><em data-i18n="d.k.plane">Plane trees</em></span><span><i class="dot" style="--c:#a6d55a"></i><em data-i18n="d.k.camphor">Camphor trees along the river</em></span></div>
+            </figure>
+          </div>
         </div>
         <div class="labels" id="meiyuanLabels" aria-hidden="true"></div>
         <!-- analysis chapters over the 3D model (Sasaki-style legend cards) -->
