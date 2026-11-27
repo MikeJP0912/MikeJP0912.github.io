@@ -9,7 +9,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { makeTextures } from './textures.js';
+import { makeTextures } from './textures.js?v=2';
 
 const section = document.getElementById('meiyuan');
 const canvas = document.getElementById('meiyuanCanvas');
