@@ -1,0 +1,82 @@
+{
+ "centre_rhino": [
+  -55.50349807739258,
+  -146.93701171875,
+  30.0
+ ],
+ "offsets_rhino_zup": {
+  "hotel": [
+   54.7,
+   157.9,
+   0
+  ],
+  "heritage": [
+   54.7,
+   102.5,
+   0
+  ],
+  "soho": [
+   93.8,
+   102.5,
+   0
+  ],
+  "museum": [
+   67.2,
+   60.5,
+   0
+  ],
+  "gallery": [
+   54.7,
+   50.9,
+   0
+  ],
+  "truss": [
+   -100.6,
+   102.5,
+   51.2
+  ],
+  "canopy": [
+   54.7,
+   256.4,
+   0
+  ],
+  "context": [
+   0,
+   0,
+   0
+  ],
+  "other": [
+   0,
+   0,
+   0
+  ]
+ },
+ "objects": [
+  "canopy__red",
+  "context__context",
+  "context__road",
+  "context__glass",
+  "gallery__new",
+  "gallery__glass",
+  "gallery__green",
+  "gallery__paving",
+  "heritage__heritage",
+  "heritage__roof",
+  "heritage__glass",
+  "heritage__paving",
+  "heritage__red",
+  "hotel__heritage",
+  "hotel__glass",
+  "hotel__new",
+  "hotel__paving",
+  "museum__paving",
+  "museum__glass",
+  "museum__new",
+  "museum__green",
+  "other__new",
+  "soho__new",
+  "soho__glass",
+  "soho__paving",
+  "truss__red"
+ ]
+}

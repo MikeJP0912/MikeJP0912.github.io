@@ -1,0 +1,1280 @@
+// 01 Meiyuan — scroll-driven 3D story, realistic daylight look.
+// Model: assets/models/meiyuan.glb, exported from "final rhino.3dm"; explode offsets come from
+// the "分组导出.3dm" file (the exploded axonometric drawn for the portfolio).
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { makeTextures } from './textures.js';
+
+const section = document.getElementById('meiyuan');
+const canvas = document.getElementById('meiyuanCanvas');
+const labelsEl = document.getElementById('meiyuanLabels');
+const loadingEl = document.getElementById('meiyuanLoading');
+const pctEl = document.getElementById('meiyuanPct');
+const barEl = document.getElementById('meiyuanBar');
+const fadeEl = document.getElementById('meiyuanFade');
+const caps = [...section.querySelectorAll('.cap')];
+const isSmall = Math.min(window.innerWidth, window.innerHeight) < 700;
+
+// ---------- realistic materials, per Rhino layer key ----------
+// tri: side texture, top: top texture (world-space triplanar); colours follow the reference
+// render (warm brick, pale stone paving, dark bronze metal, greenery) and the project's own renders.
+const MATS = {
+  // protected buildings: Nanjing blue-grey brick, dark grey tile roofs, light grey stucco trim
+  hb_wall:     { tri: 'brickQing', top: 'roofFlat' },
+  hb_detail:   { tri: 'plaster', top: 'roofFlat', tint: 0xc4c2bd },
+  hb_roof:     { tri: 'roofTile', top: 'roofTile' },
+  hb_glass:    { color: 0x39414a, rough: 0.22, metal: 0.1 },
+  hb_window:   { color: 0x3a3632, rough: 0.5 },
+  white:       { tri: 'whiteConcrete', top: 'whiteConcrete' }, // new buildings: white concrete
+  shops:       { tri: 'concrete', top: 'roofFlat', tint: 0xf3f0ea },
+  // east complex: white frame grid with pastel infill panels (pink / blue / green / yellow / lilac / white)
+  soho_frame:  { tri: 'whiteConcrete', top: 'whiteConcrete' },
+  soho_facade: { tri: 'whiteConcrete', top: 'whiteConcrete' },
+  soho_glass:  { glass: 'pastel' },
+  ht_glass:    { glass: 'clear' },
+  deck_glass:  { glass: 'clear' },
+  mus_glass:   { glass: 'frosted' },
+  mus_body:    { tri: 'whiteConcrete', top: 'whiteConcrete' },
+  mus_facade:  { tri: 'whiteConcrete', top: 'whiteConcrete' },
+  mus_fold:    { tri: 'whiteConcrete', top: 'whiteConcrete' },
+  mus_stagger: { tri: 'whiteConcrete', top: 'whiteConcrete' },
+  mus_perf:    { tri: 'perforated', top: 'perforated', rough: 0.4, metal: 0.45 },
+  mus_green:   { tri: 'grass', top: 'grass' },
+  ht_panel:    { tri: 'whiteConcrete', top: 'whiteConcrete' },
+  ht_louver:   { color: 0x5b4636, rough: 0.42, metal: 0.6 },
+  ht_rod:      { color: 0x5b4636, rough: 0.42, metal: 0.6 },
+  ht_slab:     { tri: 'whiteConcrete', top: 'whiteConcrete' },
+  ht_entry:    { color: 0x3b2f27, rough: 0.4, metal: 0.6 },
+  deck:        { tri: 'concrete', top: 'paving', mask: true },  // mask: green spaces from the masterplan get grass
+  paving:      { tri: 'concrete', top: 'paving', mask: true },
+  truss:       { color: 0xf1f0ec, rough: 0.45, metal: 0.15 },          // white painted steel (as in the Rhino views)
+  canopy:      { color: 0x8c1d1d, rough: 0.5, metal: 0.3 },          // red steel arches (heritage group)
+  canopySkin:  { image: 'assets/textures/canopy.jpg', rough: 0.55 },   // the woven roof itself
+  ctx_city:    { tri: 'plaster', top: 'roofFlat', vcol: true },   // plain walls, no windows
+  ctx_ground:  { tri: 'concrete', top: 'sidewalk' },
+  ctx_sidewalk:{ tri: 'concrete', top: 'sidewalkTile', tint: 0xb4b0a8 }, // a shade darker than the plazas
+  ctx_road:    { tri: 'asphalt', top: 'asphalt' },
+  garage:      { tri: 'concrete', top: 'paving' },
+  misc:        { tri: 'concrete', top: 'roofFlat' },
+};
+const SKY_TOP = new THREE.Color(0x5d8fcc), SKY_HORIZON = new THREE.Color(0xdbe5ee), HAZE = 0xdbe5ee; // haze == horizon: no seam
+
+// ---------- diagram palette for the explode (the portfolio's analysis-drawing colours) ----------
+// [colour, alpha for transparent layers]; everything not listed is off-white massing.
+const PAPER = 0xf5f5f2, RED = 0xc1121f;
+const DIAG_COLS = {
+  hb_roof: [0xe4e3df], hb_window: [0x8e8e8e], hb_glass: [0xb9bec2],
+  soho_glass: [0xdfe4e7, 0.35], ht_glass: [0xdfe4e7, 0.35], deck_glass: [0xdfe4e7, 0.35], mus_glass: [0xe8ecee, 0.55],
+  mus_green: [0xdfe3d5], mus_perf: [0xd4d4d2], ht_louver: [0xc4c4c2], ht_rod: [0xc4c4c2], ht_entry: [0xb0b0ae],
+  truss: [RED], canopy: [RED], canopySkin: [0xa3121c],
+  paving: [0xecebe7], ctx_ground: [0xf1f0ec], ctx_sidewalk: [0xe6e5e1], ctx_road: [0xd6d5d1],
+};
+const DIAG = { value: 0 }; // 0 = realistic, 1 = diagram; shared by every material
+// program-zoning chapter: each material can be flooded with its group's programme colour (uZoneOn 0..1 per group)
+function addDiag(mat, key) {
+  const [col, alpha] = DIAG_COLS[key] || [0xf7f6f2];
+  const c = new THREE.Color(col);
+  const zone = mat.userData.zone = { col: { value: new THREE.Color(0xffffff) }, on: { value: 0 } };
+  const prev = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => {
+    prev.call(mat, sh, r);
+    sh.uniforms.uDiag = DIAG; sh.uniforms.uDiagCol = { value: c };
+    sh.uniforms.uZoneCol = zone.col; sh.uniforms.uZoneOn = zone.on;
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uDiag; uniform vec3 uDiagCol; uniform vec3 uZoneCol; uniform float uZoneOn;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        diffuseColor.rgb = mix(diffuseColor.rgb, uDiagCol, uDiag);
+        ${alpha != null ? `diffuseColor.a = mix(diffuseColor.a, ${alpha.toFixed(3)}, uDiag);` : ''}
+        diffuseColor.rgb = mix(diffuseColor.rgb, uZoneCol, uZoneOn);
+        diffuseColor.a = mix(diffuseColor.a, max(diffuseColor.a, 0.82), uZoneOn);`)
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= 1.0 - uDiag;')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.92, uDiag);');
+  };
+  const prevKey = mat.customProgramCacheKey.bind(mat);
+  mat.customProgramCacheKey = () => prevKey() + '|diag' + (alpha ?? '');
+  return mat;
+}
+// dark linework that fades in with the diagram
+const EDGE_MAT = new THREE.LineBasicMaterial({ color: 0x45454a, transparent: true, opacity: 0, depthWrite: false });
+const EDGE_RED = new THREE.LineBasicMaterial({ color: 0x7a1018, transparent: true, opacity: 0, depthWrite: false });
+const EDGE_GROUND = new THREE.LineBasicMaterial({ color: 0x9a9a9e, transparent: true, opacity: 0, depthWrite: false }); // plot outlines, lighter
+const EDGE_GROUPS = new Set(['heritage', 'museum', 'gallery', 'hotel', 'soho', 'truss', 'canopy', 'other', 'ground']);
+const edgeLines = [];
+
+// ---------- explode: vertical, in place ----------
+// The site plots (paving, parcels, ground) never move; each layer of the design rises above its own plot:
+// heritage fabric -> new buildings -> truss -> woven roof. Groups come from the portfolio's exploded file.
+const EXPLODE_Y = { heritage: 10, museum: 45, gallery: 45, hotel: 45, soho: 45, truss: 95, canopy: 130 };
+const LIFT = { truss: 40, canopy: 62 }; // first beat: roof and truss lift off together
+const GROUND_KEYS = new Set(['paving', 'ctx_ground', 'ctx_sidewalk', 'ctx_road']); // stay put, never fade
+
+// ---------- generation-logic chapter: the truss grows out from the axes' crossing, the roof vaults rise bay by bay ----------
+const AXIS_X = -58, AXIS_Z = -8.6;                 // where the N-S and the diagonal truss arms cross (plan, metres)
+const TRUSS_R = { value: 1e5 };                    // truss shown within this plan radius of the crossing
+const ROOF_GROW = { value: 1 }, ROOF_BASE = { value: 0.8 }; // 0 = flat sheet at the base height, 1 = full vaults
+const ROOF_X0 = -22.6, ROOF_X1 = 77.3;
+// program-zoning chapter: Sasaki-style programme colours per design group (k = order the colours come in)
+const ZONE_OF = {
+  heritage: { k: 'heritage', col: 0xef3e5b }, museum: { k: 'museum', col: 0x8c62c4 }, gallery: { k: 'gallery', col: 0xe17bc4 },
+  hotel: { k: 'hotel', col: 0x139f7e }, other: { k: 'hotel', col: 0x139f7e }, soho: { k: 'soho', col: 0xf7b52c },
+  canopy: { k: 'canopy', col: 0x2aa7df }, truss: { k: 'canopy', col: 0x2aa7df },
+};
+const ZONE_ORDER = ['heritage', 'museum', 'gallery', 'hotel', 'soho', 'canopy'];
+const ZONE_UNIS = {};
+function addTrussReveal(mat) {
+  const prev = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => {
+    prev?.call(mat, sh, r);
+    sh.uniforms.uTrussR = TRUSS_R;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vPlan;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlan = (modelMatrix * vec4(position, 1.0)).xz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vPlan; uniform float uTrussR;')
+      .replace('void main() {', `void main() {\n if (length(vPlan - vec2(${AXIS_X.toFixed(1)}, ${AXIS_Z.toFixed(1)})) > uTrussR) discard;`);
+  };
+  const k = mat.customProgramCacheKey?.bind(mat);
+  mat.customProgramCacheKey = () => (k ? k() : '') + '|truss-reveal';
+  mat.needsUpdate = true;
+}
+// the truss's diagonal arm runs on across the woven roof as a band: draw that band in black and white
+// (a separate piece in the Rhino model, merged into the roof mesh on export; its valley edges measure
+//  18 m wide, centred on z = -31 - 0.465 (x + 8): the diagonal truss line continued east)
+function addRidgeMono(mat) {
+  const prev = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => {
+    prev?.call(mat, sh, r);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vRidge;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRidge = (modelMatrix * vec4(position, 1.0)).xz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vRidge;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        {
+          float zc = -31.0 - 0.465 * (vRidge.x + 8.0);
+          float band = 1.0 - smoothstep(8.85, 9.15, abs(vRidge.y - zc));
+          float l = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+          l = mix(0.96, l, 0.42); // pale: white with grey weave, as in the Rhino view
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(l), band);
+        }`);
+  };
+  const k = mat.customProgramCacheKey?.bind(mat);
+  mat.customProgramCacheKey = () => (k ? k() : '') + '|ridge-mono';
+  mat.needsUpdate = true;
+}
+function addRoofGrow(mat) {
+  const prev = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => {
+    prev?.call(mat, sh, r);
+    sh.uniforms.uGrow = ROOF_GROW; sh.uniforms.uBase = ROOF_BASE;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uGrow; uniform float uBase;')
+      .replace('#include <project_vertex>', `
+        vec4 wpG = modelMatrix * vec4(transformed, 1.0);
+        float fx = clamp((wpG.x - ${ROOF_X0.toFixed(1)}) / ${(ROOF_X1 - ROOF_X0).toFixed(1)}, 0.0, 1.0);
+        float fG = smoothstep(0.0, 1.0, clamp(uGrow * 1.6 - fx * 0.6, 0.0, 1.0));
+        wpG.y = uBase + (wpG.y - uBase) * fG;
+        vec4 mvPosition = viewMatrix * wpG;
+        gl_Position = projectionMatrix * mvPosition;`);
+  };
+  const k = mat.customProgramCacheKey?.bind(mat);
+  mat.customProgramCacheKey = () => (k ? k() : '') + '|roof-grow';
+  mat.needsUpdate = true;
+}
+
+// ---------- renderer / scene ----------
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(HAZE, 700, 3400);
+const camera = new THREE.PerspectiveCamera(28, 1, 5, 9000);
+const TEX = makeTextures(renderer);
+
+// sky dome: gradient + soft procedural clouds
+function makeSky(clouds) {
+  return new THREE.Mesh(new THREE.SphereGeometry(6000, 48, 24), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { top: { value: SKY_TOP }, horizon: { value: SKY_HORIZON }, clouds: { value: clouds ? 1 : 0 },
+      diag: { value: 0 }, paper: { value: new THREE.Color(PAPER) } },
+    vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position.z = gl_Position.w; }`,
+    fragmentShader: `
+      uniform vec3 top; uniform vec3 horizon; uniform float clouds; uniform float diag; uniform vec3 paper; varying vec3 vDir;
+      float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+      float n2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
+        return mix(mix(h21(i),h21(i+vec2(1,0)),f.x), mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x), f.y); }
+      float fbm(vec2 p){ float a=0.5, s=0.0; for(int i=0;i<5;i++){ s+=a*n2(p); p*=2.03; a*=0.5; } return s; }
+      void main(){
+        float h = vDir.y;
+        vec3 col = mix(horizon, top, pow(smoothstep(0.0, 0.6, h), 0.8));
+        if (clouds > 0.5 && h > 0.0) {
+          vec2 uv = vDir.xz / (h + 0.12) * 1.6;
+          float c = fbm(uv + vec2(3.0, 1.0));
+          c = smoothstep(0.52, 0.78, c) * smoothstep(0.02, 0.22, h);
+          col = mix(col, vec3(1.0), c * 0.85);
+        }
+        col = mix(col, paper * 1.06, diag);
+        gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  }));
+}
+const sky = makeSky(true); sky.renderOrder = -1; sky.frustumCulled = false; scene.add(sky);
+const FOG_REAL = new THREE.Color(HAZE), FOG_DIAG = new THREE.Color(PAPER);
+// drawing grid on the ground for the diagram phase
+const grid = new THREE.GridHelper(4000, 200, 0x8d8d8f, 0x8d8d8f);
+grid.material.transparent = true; grid.material.opacity = 0; grid.material.depthWrite = false;
+grid.position.y = -2.0; grid.visible = false; scene.add(grid);
+// image-based light from a cloudless copy of the sky (reflections on glass and metal)
+{
+  const envScene = new THREE.Scene();
+  const envSky = makeSky(false);
+  envSky.material.uniforms.top.value = new THREE.Color(0xa9bed6); // softer, less blue fill light
+  envSky.material.uniforms.horizon.value = new THREE.Color(0xe6e9ea);
+  envScene.add(envSky);
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(5000, 32), new THREE.MeshBasicMaterial({ color: 0x9c968b }));
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -20; envScene.add(ground);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(envScene, 0.02).texture;
+  scene.environmentIntensity = 0.75;
+}
+const sun = new THREE.DirectionalLight(0xfff1df, 2.7);
+sun.position.set(-300, 430, 160);
+sun.castShadow = true;
+sun.shadow.mapSize.set(isSmall ? 2048 : 4096, isSmall ? 2048 : 4096);
+Object.assign(sun.shadow.camera, { left: -460, right: 460, top: 460, bottom: -460, near: 10, far: 1600 });
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.4;
+scene.add(sun);
+const fill = new THREE.AmbientLight(0xffffff, 0); // neutral fill for the diagram phase (no blue sky light)
+scene.add(fill);
+
+const model = new THREE.Group();
+scene.add(model);
+const groups = {};      // group -> THREE.Group (animated)
+const contextMats = []; // fade during explode
+
+// ---------- triplanar material ----------
+function triplanar(spec) {
+  const mat = new THREE.MeshStandardMaterial({
+    color: spec.tint ?? 0xffffff, roughness: spec.rough ?? 0.88, metalness: spec.metal ?? 0, side: THREE.DoubleSide,
+  });
+  const side = TEX[spec.tri], top = TEX[spec.top || spec.tri];
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.triSide = { value: side.map }; sh.uniforms.triTop = { value: top.map };
+    sh.uniforms.triSideScale = { value: 1 / side.size }; sh.uniforms.triTopScale = { value: 1 / top.size };
+    if (spec.mask) sh.uniforms.triSite = { value: SITE_GROUND };
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>
+        varying vec3 vTriPos; varying vec3 vTriN;
+        ${spec.vcol ? 'attribute vec4 color; varying vec3 vTriCol;' : ''}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vTriPos = position; vTriN = normal; ${spec.vcol ? 'vTriCol = color.rgb;' : ''}`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+        uniform sampler2D triSide; uniform sampler2D triTop; uniform float triSideScale; uniform float triTopScale;
+        varying vec3 vTriPos; varying vec3 vTriN; ${spec.vcol ? 'varying vec3 vTriCol;' : ''}
+        ${spec.mask ? 'uniform sampler2D triSite;' : ''}`)
+      .replace('#include <map_fragment>', `
+        vec3 tn = normalize(vTriN);
+        vec3 bw = pow(abs(tn), vec3(8.0)); bw /= (bw.x + bw.y + bw.z);
+        vec3 sx = texture2D(triSide, vTriPos.zy * triSideScale).rgb;
+        vec3 sz = texture2D(triSide, vTriPos.xy * triSideScale).rgb;
+        vec3 sy = texture2D(triTop, vTriPos.xz * triTopScale).rgb;
+        ${spec.mask ? `{
+          // masterplan colour layer -> model (crop origin (2300, 700), crop size 5100 x 2600 masterplan px).
+          // The final Rhino model is not a uniform scale of the masterplan drawing (the west axis strip is wider, the
+          // pool zone narrower, the whole west part ~6 m further east), so x goes through a piecewise-linear map
+          // fitted to the model's paving edges: site outline + sidewalks, axis strips, pool, lawns.
+          float kx[10] = float[10](-170.0, -110.0, -61.5, -50.5, -31.0, -22.0, 0.0, 55.0, 110.0, 170.0);
+          float km[10] = float[10](2100.0, 3039.1, 3798.2, 3936.5, 4276.5, 4422.2, 4890.2, 5651.7, 6491.0, 7431.5);
+          float mpx = km[0] + (vTriPos.x - kx[0]) * (km[1] - km[0]) / (kx[1] - kx[0]);
+          for (int i = 1; i < 9; i++) if (vTriPos.x > kx[i]) mpx = km[i] + (vTriPos.x - kx[i]) * (km[i + 1] - km[i]) / (kx[i + 1] - kx[i]);
+          vec2 muv = vec2((mpx - 2300.0) / 5100.0, (1989.07 + vTriPos.z * 15.7125 - 700.0) / 2600.0);
+          float inb = step(0.0, muv.x) * step(muv.x, 1.0) * step(0.0, muv.y) * step(muv.y, 1.0);
+          // ground materials straight from the masterplan (paving, terrazzo rings, blue tiles, water, lawns)
+          sy = mix(sy, texture2D(triSite, muv).rgb, inb);
+        }` : ''}
+        vec3 sideC = sx * bw.x + sz * bw.z;
+        ${spec.vcol ? 'sideC *= vTriCol; sy *= mix(vec3(1.0), vTriCol, 0.35);' : ''}
+        diffuseColor.rgb *= sideC + sy * bw.y;`);
+  };
+  mat.customProgramCacheKey = () => `tri-${spec.tri}-${spec.top}-${!!spec.vcol}-${!!spec.mask}`;
+  return mat;
+}
+const SOHO_OFF = new THREE.Vector3(); // the SOHO group's explode offset, so its panel colours stay put on the facade
+const imgLoader = new THREE.TextureLoader();
+// site ground: the masterplan PSD's paving layers (no shadows / linework / roofs), same crop as the colour layer
+const SITE_GROUND = imgLoader.load('assets/textures/meiyuan_ground.webp', () => { needsRender = true; });
+SITE_GROUND.flipY = false; SITE_GROUND.colorSpace = THREE.SRGBColorSpace;
+SITE_GROUND.wrapS = SITE_GROUND.wrapT = THREE.ClampToEdgeWrapping;
+SITE_GROUND.anisotropy = renderer.capabilities.getMaxAnisotropy();
+function materialFor(group, key) {
+  if (key === 'canopy' && group === 'canopy') key = 'canopySkin';
+  // the new hotel is modelled partly on the heritage layers: render it in white concrete too
+  if (group === 'hotel' && (key === 'hb_wall' || key === 'hb_detail')) key = 'white';
+  const mat = baseMaterial(key);
+  if (!mat.transparent) Object.assign(mat, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }); // room for edge lines
+  return addDiag(mat, key);
+}
+function baseMaterial(key) {
+  const spec = MATS[key] || MATS.misc;
+  if (spec.tri) return triplanar(spec);
+  if (spec.glass === 'clear') return new THREE.MeshStandardMaterial({
+    color: 0x5f7584, roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.6 });
+  if (spec.glass === 'light') return new THREE.MeshStandardMaterial({ // pale sky-reflecting glass, reads light from above
+    color: 0xc9d6de, roughness: 0.12, metalness: 0.05, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.1 });
+  if (spec.glass === 'pastel') { // opaque infill panels, one pastel colour per 1.6 m x 3.4 m panel (hashed in place)
+    const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 0.5 });
+    m.onBeforeCompile = sh => {
+      sh.uniforms.uOff = { value: SOHO_OFF };
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vPanelPos;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPanelPos = (modelMatrix * vec4(position, 1.0)).xyz;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vPanelPos; uniform vec3 uOff;')
+        .replace('#include <map_fragment>', `#include <map_fragment>
+          {
+            vec3 cp = floor((vPanelPos - uOff) / vec3(2.4, 3.4, 2.4));
+            float hh = fract(sin(dot(cp, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+            vec3 pc = hh < 0.28 ? vec3(0.96, 0.965, 0.955)
+                    : hh < 0.45 ? vec3(0.94, 0.62, 0.68)
+                    : hh < 0.62 ? vec3(0.55, 0.74, 0.90)
+                    : hh < 0.78 ? vec3(0.70, 0.85, 0.55)
+                    : hh < 0.90 ? vec3(0.96, 0.86, 0.50)
+                    : vec3(0.78, 0.70, 0.90);
+            diffuseColor.rgb *= pc;
+          }`);
+    };
+    m.customProgramCacheKey = () => 'pastel-panels';
+    return m;
+  }
+  if (spec.glass === 'frosted') return new THREE.MeshStandardMaterial({
+    color: 0xe9eef0, roughness: 0.35, metalness: 0, transparent: true, opacity: 0.82, side: THREE.DoubleSide });
+  if (spec.image) {
+    const t = imgLoader.load(spec.image, () => { needsRender = true; });
+    t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    return new THREE.MeshStandardMaterial({ map: t, roughness: spec.rough, side: THREE.DoubleSide });
+  }
+  return new THREE.MeshStandardMaterial({ color: spec.color, roughness: spec.rough ?? 0.8, metalness: spec.metal ?? 0, side: THREE.DoubleSide });
+}
+
+// ground plane continuing the city into the haze
+{
+  DIAG_COLS.plane = [0xf7f7f4];
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000), addDiag(triplanar({ tri: 'asphalt', top: 'asphalt', tint: 0xf2f0ec }), 'plane')); // the gaps between plots read as streets
+  g.geometry.rotateX(-Math.PI / 2); // bake rotation so triplanar sees the plane in xz
+  g.position.y = -2.2; g.receiveShadow = true;
+  groups.ground = new THREE.Group(); groups.ground.name = 'ground'; model.add(groups.ground);
+  groups.ground.add(g);
+}
+
+// outer city: procedural city blocks beyond the modelled context. Every building stands on its own paved plot,
+// streets are the gaps between plots, and no plot is placed where the model already has plots or sidewalks.
+function buildOuterCity(occupied) {
+  const PAL = [0xe8e3da, 0xddd6ca, 0xcfc6b8, 0xe9ebec, 0xd6d9dc, 0xb9876c, 0xa8735c, 0xc9b8a0, 0xf0ede6, 0xc4c9ce];
+  let s = 12345; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const pos = [], nor = [], col = [], idx = [];
+  const plot = { pos: [], nor: [], col: [], idx: [] };
+  const box = (x, z, w, d, h, c, y0 = -2, T = null) => {
+    const P = T || { pos, nor, col, idx };
+    const x0 = x - w / 2, x1 = x + w / 2, z0 = z - d / 2, z1 = z + d / 2, y1 = h;
+    const faces = [
+      [[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1], [1, 0, 0]],
+      [[x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [x0, y0, z0], [-1, 0, 0]],
+      [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1]],
+      [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1]],
+      [[x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [0, 1, 0]],
+    ];
+    const cc = new THREE.Color(c);
+    for (const f of faces) {
+      const b = P.pos.length / 3;
+      for (let k = 0; k < 4; k++) { P.pos.push(...f[k]); P.nor.push(...f[4]); P.col.push(cc.r, cc.g, cc.b, 1); }
+      P.idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+    }
+  };
+  const STEP = 90, ROAD = 20, R = 3200, PW = STEP - ROAD;
+  for (let gx = -R; gx <= R; gx += STEP) for (let gz = -R; gz <= R; gz += STEP) {
+    const cx = gx + STEP / 2, cz = gz + STEP / 2;
+    const dist = Math.hypot(cx, cz);
+    if (dist > R) continue;
+    // skip any plot that would overlap the modelled plots / sidewalks (sample a 3 x 3 grid incl. corners)
+    let hit = false;
+    for (const ox of [-0.5, 0, 0.5]) for (const oz of [-0.5, 0, 0.5]) if (!hit && occupied(cx + ox * (PW + 8), cz + oz * (PW + 8))) hit = true;
+    if (hit) continue;
+    box(cx, cz, PW, PW, 0.9, 0xffffff, -2.2, plot); // the plot itself, kerb height above the road
+    if (r() < 0.22) continue; // open plot / courtyard
+    const n = r() < 0.65 ? 1 : 2;
+    const near = Math.min(1, Math.max(0, (dist - 700) / 1400)); // keep the nearest ring low
+    for (let i = 0; i < n; i++) {
+      const w = 18 + r() * 30, d = 14 + r() * 26;
+      const x = cx + (r() - 0.5) * (PW - 12 - w), z = cz + (r() - 0.5) * (PW - 12 - d);
+      const tall = near > 0.4 && r() < 0.05;
+      const h = tall ? 45 + r() * 70 : 8 + r() * (12 + 10 * near);
+      box(x, z, w, d, Math.round(h / 3.2) * 3.2, PAL[Math.floor(r() * PAL.length)], 0.5);
+    }
+  }
+  const mk = (P, mat) => {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(P.pos, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(P.nor, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(P.col, 4));
+    geo.setIndex(P.idx);
+    const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; return m;
+  };
+  groups.outer = new THREE.Group(); groups.outer.name = 'outer'; model.add(groups.outer);
+  groups.outer.add(mk({ pos, nor, col, idx }, triplanar({ tri: 'plaster', top: 'roofFlat', vcol: true })));
+  groups.outer.add(mk(plot, addDiag(triplanar({ tri: 'concrete', top: 'sidewalk' }), 'ctx_ground')));
+  needsRender = true;
+}
+// see-through massing for the buildings around the site. A depth-only copy is drawn after every solid object,
+// so each building shows just its nearest faces (no doubled back walls) blended at GHOST_OPACITY over what is behind.
+const GHOST_OPACITY = 0.5;
+function ghost(mesh) {
+  const m = mesh.material;
+  const pre = new THREE.Mesh(mesh.geometry, new THREE.MeshBasicMaterial({ colorWrite: false, side: m.side,
+    polygonOffset: m.polygonOffset, polygonOffsetFactor: m.polygonOffsetFactor, polygonOffsetUnits: m.polygonOffsetUnits }));
+  pre.renderOrder = 10; // after all opaque objects, so whatever stands behind a building is already drawn
+  mesh.add(pre);
+  m.transparent = true; m.opacity = GHOST_OPACITY; m.depthWrite = false;
+  m.needsUpdate = true;
+}
+// 2-D lookup of the modelled plots, sidewalks and site paving (xz), so the procedural city stays off them
+function occupancyTest(meshes) {
+  const C = 20, grid = new Map();
+  const tris = [];
+  for (const m of meshes) {
+    const g = m.geometry, p = g.attributes.position, ix = g.index;
+    const n = ix ? ix.count : p.count;
+    for (let i = 0; i < n; i += 3) {
+      const a = ix ? ix.getX(i) : i, b = ix ? ix.getX(i + 1) : i + 1, c = ix ? ix.getX(i + 2) : i + 2;
+      const t = [p.getX(a), p.getZ(a), p.getX(b), p.getZ(b), p.getX(c), p.getZ(c)];
+      const id = tris.push(t) - 1;
+      const x0 = Math.floor(Math.min(t[0], t[2], t[4]) / C), x1 = Math.floor(Math.max(t[0], t[2], t[4]) / C);
+      const z0 = Math.floor(Math.min(t[1], t[3], t[5]) / C), z1 = Math.floor(Math.max(t[1], t[3], t[5]) / C);
+      for (let gx = x0; gx <= x1; gx++) for (let gz = z0; gz <= z1; gz++) {
+        const k = gx * 100003 + gz; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(id);
+      }
+    }
+  }
+  return (x, z) => {
+    const L = grid.get(Math.floor(x / C) * 100003 + Math.floor(z / C)); if (!L) return false;
+    for (const id of L) {
+      const [ax, az, bx, bz, cx, cz] = tris[id];
+      const d1 = (x - bx) * (az - bz) - (ax - bx) * (z - bz), d2 = (x - cx) * (bz - cz) - (bx - cx) * (z - cz), d3 = (x - ax) * (cz - az) - (cx - ax) * (z - az);
+      if (!((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0))) return true;
+    }
+    return false;
+  };
+}
+
+// ---------- load ----------
+const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/');
+const loader = new GLTFLoader().setDRACOLoader(draco);
+loader.load('assets/models/meiyuan.glb', gltf => {
+  const meshes = [], occMeshes = [];
+  gltf.scene.traverse(o => { if (o.isMesh) meshes.push(o); });
+  for (const m of meshes) {
+    const name = m.name.includes('__') ? m.name : (m.parent?.name || 'context__misc');
+    let [group, key] = name.split('__');
+    const mat = materialFor(group, key);
+    if (group === 'canopy' && key === 'canopy') addRidgeMono(mat); // the woven skin (not the red arches)
+    if (GROUND_KEYS.has(key)) group = 'ground';
+    if (group === 'heritage' && key === 'canopy') group = 'canopy'; // the dome's columns rise with the dome
+    if (key === 'ctx_ground' || key === 'ctx_sidewalk' || key === 'paving') occMeshes.push(m);
+    const mesh = new THREE.Mesh(m.geometry, mat);
+    mesh.userData.key = key;
+    mesh.castShadow = !mat.transparent;
+    mesh.receiveShadow = true;
+    m.updateWorldMatrix(true, false);
+    mesh.applyMatrix4(m.matrixWorld);
+    if (!groups[group]) { groups[group] = new THREE.Group(); groups[group].name = group; model.add(groups[group]); }
+    groups[group].add(mesh);
+    if (group === 'truss') addTrussReveal(mat);
+    if (group === 'canopy') addRoofGrow(mat);
+    if (ZONE_OF[group]) { mat.userData.zone.col.value.set(ZONE_OF[group].col); (ZONE_UNIS[ZONE_OF[group].k] ||= []).push(mat.userData.zone.on); }
+    if (group === 'context') contextMats.push(mat);
+    if (EDGE_GROUPS.has(group) && key !== 'canopy') {
+      const lmat = key === 'truss' ? EDGE_RED : group === 'ground' ? EDGE_GROUND : EDGE_MAT;
+      const lines = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 40), lmat);
+      lines.visible = false; mesh.add(lines); edgeLines.push(lines);
+    }
+  }
+  addTrussReveal(EDGE_RED); // the truss's red linework grows with it
+  buildOuterCity(occupancyTest(occMeshes));
+  // every building outside the site: 50 % see-through
+  groups.context?.children.forEach(o => { if (o.isMesh && o.userData.key === 'ctx_city') ghost(o); });
+  if (groups.outer) ghost(groups.outer.children[0]);
+  // rooftop equipment removed (buildRoofKit kept below, unused)
+  buildTags();
+  captureRestBoxes();
+  // no trees (street trees removed on request; buildTrees() and meiyuan_trees.json are kept if they come back)
+  loadingEl.classList.add('done');
+  resize();
+  needsRender = true;
+}, ev => {
+  if (ev.total) pctEl.textContent = Math.round(ev.loaded / ev.total * 100) + '%';
+}, err => {
+  loadingEl.textContent = 'Model failed to load';
+  console.error(err);
+});
+
+// ---------- street trees: London planes (法桐) along the road side of the outer sidewalks ----------
+// positions come from the sidewalk edges of the model (scratchpad green_trees.py), ~8.5 m apart
+function treeGeometries() {
+  let s = 99; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const blobs = [];
+  const parts = [[0, 8.6, 0, 3.6], [2.4, 7.6, 0.8, 2.8], [-2.2, 7.8, -0.9, 2.9], [0.6, 7.4, -2.4, 2.7], [-0.8, 7.2, 2.4, 2.7], [0.2, 10.4, 0.3, 2.4]];
+  for (const [x, y, z, rad] of parts) {
+    const g = new THREE.IcosahedronGeometry(rad, 1);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { // lumpy leaf clumps; hash of the position so shared corners stay closed
+      const h = Math.sin(p.getX(i) * 12.9898 + p.getY(i) * 78.233 + p.getZ(i) * 37.719 + rad) * 43758.5453;
+      const k = 0.82 + 0.3 * (h - Math.floor(h));
+      p.setXYZ(i, p.getX(i) * k + x, p.getY(i) * k * 0.85 + y, p.getZ(i) * k + z);
+    }
+    g.deleteAttribute('uv'); g.computeVertexNormals();
+    blobs.push(g);
+  }
+  const crown = mergeGeometries(blobs);
+  const trunk = new THREE.CylinderGeometry(0.22, 0.38, 6.4, 7).toNonIndexed();
+  trunk.translate(0, 3.2, 0); trunk.deleteAttribute('uv');
+  return { crown, trunk };
+}
+DIAG_COLS.tree = [0xf7f6f2];
+function buildTrees() {
+  fetch('assets/models/meiyuan_trees.json').then(r => r.json()).then(pts => {
+    if (isSmall) pts = pts.filter((_, i) => i % 2 === 0);
+    const { crown, trunk } = treeGeometries();
+    const crownMat = addDiag(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 }), 'tree');
+    const trunkMat = addDiag(new THREE.MeshStandardMaterial({ color: 0xc2b498, roughness: 0.85 }), 'tree');
+    const crowns = new THREE.InstancedMesh(crown, crownMat, pts.length);
+    const trunks = new THREE.InstancedMesh(trunk, trunkMat, pts.length);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), pos = new THREE.Vector3();
+    const greens = [0x4e7a2e, 0x5a8634, 0x467028, 0x648f3a, 0x557d30].map(c => new THREE.Color(c));
+    let s = 7; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    pts.forEach(([x, y, z], i) => {
+      const k = 0.8 + r() * 0.4;
+      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), r() * Math.PI * 2);
+      m.compose(pos.set(x, y, z), q, sc.set(k, k * (0.9 + r() * 0.2), k));
+      crowns.setMatrixAt(i, m); trunks.setMatrixAt(i, m);
+      crowns.setColorAt(i, greens[i % greens.length].clone().offsetHSL(0, 0, (r() - 0.5) * 0.06));
+    });
+    for (const im of [crowns, trunks]) { im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); }
+    const grp = groups.context || model;
+    grp.add(crowns, trunks);
+    needsRender = true;
+  }).catch(e => console.warn('trees', e));
+}
+
+// ---------- rooftop equipment: only on the new buildings inside the site ----------
+// Roofs are found in the model itself: each building's up-facing roof faces are rasterised on a 1 m grid in the
+// building's own orientation; a cell is usable when nothing (parapet, upper storey, glass) stands above it.
+// Units are then packed onto the usable cells and merged into one mesh per group, so they explode with it.
+const ROOF_GROUPS = ['museum', 'gallery', 'hotel', 'soho'];
+const ROOF_KEYS = new Set(['white', 'shops', 'soho_frame', 'soho_facade', 'mus_body', 'mus_facade', 'mus_fold', 'mus_stagger', 'ht_panel', 'ht_slab', 'misc']);
+DIAG_COLS.roofkit = [0xeeede9];
+function buildRoofKit() {
+  model.updateMatrixWorld(true);
+  // world triangles of every new building: [x0,y0,z0, x1,y1,z1, x2,y2,z2, group index, roof candidate]
+  const T = [];
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
+  ROOF_GROUPS.forEach((g, gi) => groups[g] && groups[g].traverse(o => {
+    if (!o.isMesh) return;
+    const pos = o.geometry.attributes.position, idx = o.geometry.index, n = idx ? idx.count : pos.count;
+    const okKey = ROOF_KEYS.has(o.userData.key) && !o.material.transparent;
+    for (let i = 0; i < n; i += 3) {
+      a.fromBufferAttribute(pos, idx ? idx.getX(i) : i).applyMatrix4(o.matrixWorld);
+      b.fromBufferAttribute(pos, idx ? idx.getX(i + 1) : i + 1).applyMatrix4(o.matrixWorld);
+      c.fromBufferAttribute(pos, idx ? idx.getX(i + 2) : i + 2).applyMatrix4(o.matrixWorld);
+      e1.subVectors(b, a); e2.subVectors(c, a); e1.cross(e2);
+      const len = e1.length();
+      const flat = len > 1e-6 && Math.abs(e1.y) / len > 0.985;
+      const roof = okKey && flat && Math.min(a.y, b.y, c.y) > 4;
+      T.push([a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, gi, roof, flat]);
+    }
+  }));
+  let seed = 4242; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  ROOF_GROUPS.forEach((g, gi) => {
+    if (!groups[g]) return;
+    const mine = T.filter(t => t[9] === gi && t[10]);
+    if (!mine.length) return;
+    // dominant orientation of this building's roof edges (mod 90 deg)
+    const hist = new Float32Array(90);
+    for (const t of mine) for (let k = 0; k < 3; k++) {
+      const dx = t[((k + 1) % 3) * 3] - t[k * 3], dz = t[((k + 1) % 3) * 3 + 2] - t[k * 3 + 2];
+      const L = Math.hypot(dx, dz); if (L < 1) continue;
+      let ang = Math.round(THREE.MathUtils.radToDeg(Math.atan2(dz, dx))); ang = ((ang % 90) + 90) % 90;
+      hist[ang] += L;
+    }
+    let best = 0; for (let k = 1; k < 90; k++) if (hist[k] > hist[best]) best = k;
+    const th = THREE.MathUtils.degToRad(best), cs = Math.cos(th), sn = Math.sin(th);
+    const U = (x, z) => x * cs + z * sn, V = (x, z) => -x * sn + z * cs;
+    let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+    for (const t of mine) for (let k = 0; k < 3; k++) {
+      const u = U(t[k * 3], t[k * 3 + 2]), v = V(t[k * 3], t[k * 3 + 2]);
+      u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v);
+    }
+    u0 = Math.floor(u0) - 2; v0 = Math.floor(v0) - 2;
+    const W = Math.ceil(u1 - u0) + 3, H = Math.ceil(v1 - v0) + 3;
+    const roofH = new Float32Array(W * H).fill(-1e9), topH = new Float32Array(W * H).fill(-1e9), otherH = new Float32Array(W * H).fill(-1e9);
+    const put = (arr, iu, iv, y) => { if (iu >= 0 && iv >= 0 && iu < W && iv < H) { const k = iv * W + iu; if (y > arr[k]) arr[k] = y; } };
+    // rasterise every new-building triangle that falls on this grid: cell centres inside it, plus its edges
+    for (const t of T) {
+      const P = [0, 1, 2].map(k => [U(t[k * 3], t[k * 3 + 2]) - u0, t[k * 3 + 1], V(t[k * 3], t[k * 3 + 2]) - v0]);
+      const mu = Math.min(P[0][0], P[1][0], P[2][0]), Mu = Math.max(P[0][0], P[1][0], P[2][0]);
+      const mv = Math.min(P[0][2], P[1][2], P[2][2]), Mv = Math.max(P[0][2], P[1][2], P[2][2]);
+      if (Mu < 0 || Mv < 0 || mu > W || mv > H) continue;
+      const isRoof = t[9] === gi && t[10];
+      for (let k = 0; k < 3; k++) { // edges, 0.4 m steps (catches walls and parapets, which have no area in plan)
+        const p = P[k], q = P[(k + 1) % 3], L = Math.hypot(q[0] - p[0], q[2] - p[2]), n = Math.max(1, Math.ceil(L / 0.4));
+        for (let s = 0; s <= n; s++) {
+          const f = s / n, uu = p[0] + (q[0] - p[0]) * f, vv = p[2] + (q[2] - p[2]) * f, yy = p[1] + (q[1] - p[1]) * f;
+          put(topH, Math.floor(uu), Math.floor(vv), yy);
+        }
+      }
+      const d = (P[1][0] - P[0][0]) * (P[2][2] - P[0][2]) - (P[2][0] - P[0][0]) * (P[1][2] - P[0][2]);
+      if (Math.abs(d) < 1e-4) continue;
+      for (let iv = Math.max(0, Math.floor(mv)); iv <= Math.min(H - 1, Math.floor(Mv)); iv++)
+        for (let iu = Math.max(0, Math.floor(mu)); iu <= Math.min(W - 1, Math.floor(Mu)); iu++) {
+          const cu = iu + 0.5, cv = iv + 0.5;
+          const l1 = ((P[1][0] - cu) * (P[2][2] - cv) - (P[2][0] - cu) * (P[1][2] - cv)) / d;
+          const l2 = ((P[2][0] - cu) * (P[0][2] - cv) - (P[0][0] - cu) * (P[2][2] - cv)) / d;
+          const l3 = 1 - l1 - l2;
+          if (l1 < -1e-3 || l2 < -1e-3 || l3 < -1e-3) continue;
+          const y = l1 * P[0][1] + l2 * P[1][1] + l3 * P[2][1];
+          put(topH, iu, iv, y);
+          if (isRoof) put(roofH, iu, iv, y);
+          else if (t[11]) put(otherH, iu, iv, y); // grass / deck / glass lying flush on a slab
+        }
+    }
+    const ok = new Uint8Array(W * H);
+    for (let k = 0; k < W * H; k++) ok[k] = roofH[k] > -1e8 && topH[k] <= roofH[k] + 0.03 && otherH[k] < roofH[k] - 0.3 ? 1 : 0; // green roofs / decks laid on a slab block it
+    const used = new Uint8Array(W * H);
+    // footprint (fu x fv cells) + margin fits on one flat, free roof?
+    const fits = (iu, iv, fu, fv, m) => {
+      const h = roofH[iv * W + iu];
+      for (let y = iv - m; y < iv + fv + m; y++) for (let x = iu - m; x < iu + fu + m; x++) {
+        if (x < 0 || y < 0 || x >= W || y >= H) return false;
+        const k = y * W + x;
+        if (!ok[k] || used[k] || Math.abs(roofH[k] - h) > 0.3) return false;
+      }
+      return true;
+    };
+    const take = (iu, iv, fu, fv, m) => { for (let y = iv - m; y < iv + fv + m; y++) for (let x = iu - m; x < iu + fu + m; x++) used[y * W + x] = 1; };
+    // ---- plain equipment blocks: at most two per roof, no detailing ----
+    const parts = [];
+    const BLOCK = new THREE.Color(0xd3d5d6);
+    const world = (cu, cv, y) => new THREE.Vector3(cu * cs - cv * sn, y, cu * sn + cv * cs);
+    const block = (iu, iv, fu, fv, h) => {
+      const geo = new THREE.BoxGeometry(fu - 0.6, h, fv - 0.6); geo.deleteAttribute('uv');
+      const p = world(u0 + iu + fu / 2, v0 + iv + fv / 2, roofH[iv * W + iu] + h / 2);
+      geo.applyMatrix4(new THREE.Matrix4().makeTranslation(p.x, p.y, p.z).multiply(new THREE.Matrix4().makeRotationY(-th)));
+      const n = geo.attributes.position.count, ca = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { ca[i * 3] = BLOCK.r; ca[i * 3 + 1] = BLOCK.g; ca[i * 3 + 2] = BLOCK.b; }
+      geo.setAttribute('color', new THREE.BufferAttribute(ca, 3));
+      parts.push(geo.toNonIndexed());
+    };
+    const SIZES = [[4, 3, 1.8], [3, 3, 2.6], [6, 3, 1.6], [5, 4, 2.2], [4, 4, 2.8]];
+    // one roof = connected usable cells at one height
+    const region = new Int32Array(W * H).fill(-1), regions = [];
+    for (let s = 0; s < W * H; s++) {
+      if (!ok[s] || region[s] >= 0) continue;
+      const id = regions.length, list = [s]; region[s] = id;
+      for (let q = 0; q < list.length; q++) {
+        const k = list[q], x = k % W, y = (k - x) / W;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+          const n = ny * W + nx;
+          if (ok[n] && region[n] < 0 && Math.abs(roofH[n] - roofH[k]) < 0.3) { region[n] = id; list.push(n); }
+        }
+      }
+      regions.push(list);
+    }
+    // orderly: one block type per building, centred on each roof, long side along the roof's long axis;
+    // two blocks sit as a symmetric pair on that axis. If the centre is taken, slide along the axis.
+    const [bw, bd, bh] = SIZES[gi % SIZES.length];
+    let placed = 0, cellsTotal = 0;
+    for (const list of regions) {
+      cellsTotal += list.length;
+      if (list.length < 30) continue; // too small to bother
+      let x0 = W, x1 = 0, y0 = H, y1 = 0, sx = 0, sy = 0;
+      for (const k of list) { const x = k % W, y = (k - x) / W; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); sx += x + 0.5; sy += y + 0.5; }
+      const cx = sx / list.length, cy = sy / list.length, alongU = x1 - x0 >= y1 - y0;
+      const fu = alongU ? bw : bd, fv = alongU ? bd : bw;
+      const ax = alongU ? [1, 0] : [0, 1], pp = alongU ? [0, 1] : [1, 0];
+      const at = (cu, cv) => [Math.round(cu - fu / 2), Math.round(cv - fv / 2)];
+      const tryPlace = n => {
+        const half = n === 2 ? ((alongU ? fu : fv) + 3) / 2 : 0;
+        for (const s of [0, 2, -2, 4, -4, 6, -6, 9, -9, 12, -12]) for (const q of [0, 2, -2]) {
+          const mu = cx + ax[0] * s + pp[0] * q, mv = cy + ax[1] * s + pp[1] * q;
+          const spots = n === 2 ? [at(mu - ax[0] * half, mv - ax[1] * half), at(mu + ax[0] * half, mv + ax[1] * half)] : [at(mu, mv)];
+          if (!spots.every(([iu, iv]) => fits(iu, iv, fu, fv, 1))) continue;
+          for (const [iu, iv] of spots) { take(iu, iv, fu, fv, 1); block(iu, iv, fu, fv, bh); }
+          return n;
+        }
+        return 0;
+      };
+      placed += (list.length >= 150 && tryPlace(2)) || tryPlace(1);
+    }
+    const cells = { length: cellsTotal };
+    if (!parts.length) return;
+    const geo = mergeGeometries(parts);
+    const mat = addDiag(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0.1,
+      polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }), 'roofkit');
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    const lines = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 35), EDGE_MAT);
+    lines.visible = false; mesh.add(lines); edgeLines.push(lines);
+    groups[g].add(mesh);
+    roofKitStats[g] = { roofCells: cells.length, units: placed, angle: best };
+  });
+}
+const roofKitStats = {};
+
+// ---------- post: ambient occlusion (desktop) ----------
+let composer = null;
+if (!isSmall) {
+  try {
+    composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const gtao = new GTAOPass(scene, camera, 1, 1);
+    gtao.updateGtaoMaterial({ radius: 6, distanceExponent: 1.4, thickness: 3, scale: 1.2, samples: 16 });
+    gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
+    gtao.blendIntensity = 0.85;
+    composer.addPass(gtao);
+    composer.addPass(new OutputPass());
+  } catch (e) { console.warn('AO disabled', e); composer = null; }
+}
+
+// ---------- labels ----------
+const TAG_GROUPS = ['museum', 'gallery', 'hotel', 'soho', 'heritage', 'truss', 'canopy'];
+const tags = {};
+function buildTags() {
+  for (const g of TAG_GROUPS) {
+    if (!groups[g]) continue;
+    const el = document.createElement('div');
+    el.className = 'tag' + (g === 'truss' || g === 'canopy' ? '' : ' dark');
+    el.dataset.key = 'tag.' + g;
+    el.textContent = window.t ? window.t(el.dataset.key) : g;
+    labelsEl.appendChild(el);
+    const box = new THREE.Box3().setFromObject(groups[g]);
+    // anchor in rest position: the group may already be offset by the current scroll state
+    const anchor = new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y + 4, (box.min.z + box.max.z) / 2).sub(groups[g].position);
+    tags[g] = { el, anchor };
+  }
+}
+document.addEventListener('langchange', () => {
+  for (const { el } of Object.values(tags)) el.textContent = window.t(el.dataset.key);
+});
+
+// ---------- ribbons: flat stroked paths for axes and flows (Sasaki-style: solid, dashed or running chevrons) ----------
+const TIME = { value: 0 };
+function ribbonMat(color, { dash = 0, chev = 0, speed = 1, depthTest = true } = {}) {
+  return new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, depthTest, side: THREE.DoubleSide, fog: false,
+    polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
+    uniforms: { uColor: { value: new THREE.Color(color) }, uReveal: { value: 0 }, uOpacity: { value: 0 }, uTime: TIME,
+      uDash: { value: dash }, uChev: { value: chev }, uSpeed: { value: speed }, uLen: { value: 1 } },
+    vertexShader: `attribute float aS; attribute float aSide; attribute float aHead; varying float vS; varying float vSide; varying float vHead;
+      void main() { vS = aS; vSide = aSide; vHead = aHead; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform vec3 uColor; uniform float uReveal, uOpacity, uTime, uDash, uChev, uSpeed, uLen;
+      varying float vS; varying float vSide; varying float vHead;
+      void main() {
+        if (vS > uReveal * uLen + 0.01) discard;
+        float a = 1.0;
+        if (vHead < 0.5) {
+          if (uDash > 0.0) a *= step(fract((vS - uTime * 7.0 * uSpeed) / uDash), 0.58);
+          if (uChev > 0.0) { float f = fract((vS - uTime * 9.0 * uSpeed) / uChev - abs(vSide) * 0.5); a *= mix(0.55, 1.0, step(f, 0.3)); }
+        }
+        gl_FragColor = vec4(uColor, a * uOpacity);
+      }`,
+  });
+}
+// round the corners of a polyline (plan points [x, z]) with radius r
+function rounded(pts, r) {
+  if (pts.length < 3 || !r) return pts;
+  const out = [pts[0]];
+  for (let i = 1; i < pts.length - 1; i++) {
+    const [ax, az] = pts[i - 1], [bx, bz] = pts[i], [cx, cz] = pts[i + 1];
+    const l1 = Math.hypot(bx - ax, bz - az), l2 = Math.hypot(cx - bx, cz - bz), rr = Math.min(r, l1 / 2, l2 / 2);
+    const p = [bx - (bx - ax) / l1 * rr, bz - (bz - az) / l1 * rr], q = [bx + (cx - bx) / l2 * rr, bz + (cz - bz) / l2 * rr];
+    for (let k = 0; k <= 6; k++) { const t = k / 6, u = 1 - t; out.push([u * u * p[0] + 2 * u * t * bx + t * t * q[0], u * u * p[1] + 2 * u * t * bz + t * t * q[1]]); }
+  }
+  out.push(pts[pts.length - 1]);
+  return out;
+}
+function ribbon(pts, y, w, mat, head = 0) {
+  const P = [], S = [], SD = [], HD = [], idx = [];
+  let s = 0, tx = 1, tz = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const [x, z] = pts[i];
+    if (i) s += Math.hypot(x - pts[i - 1][0], z - pts[i - 1][1]);
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+    tx = b[0] - a[0]; tz = b[1] - a[1]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l;
+    const nx = -tz * w / 2, nz = tx * w / 2;
+    P.push(x + nx, y, z + nz, x - nx, y, z - nz); S.push(s, s); SD.push(1, -1); HD.push(0, 0);
+    if (i) { const k = (i - 1) * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+  }
+  if (head) { // arrow head past the last point
+    const [x, z] = pts[pts.length - 1], k = P.length / 3, hw = w * 1.35;
+    P.push(x - tz * hw, y, z + tx * hw, x + tz * hw, y, z - tx * hw, x + tx * head, y, z + tz * head);
+    S.push(s, s, s + head); SD.push(1, -1, 0); HD.push(1, 1, 1); idx.push(k, k + 1, k + 2);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.setAttribute('aS', new THREE.Float32BufferAttribute(S, 1));
+  g.setAttribute('aSide', new THREE.Float32BufferAttribute(SD, 1));
+  g.setAttribute('aHead', new THREE.Float32BufferAttribute(HD, 1));
+  g.setIndex(idx);
+  mat.uniforms.uLen.value = s + head;
+  const m = new THREE.Mesh(g, mat);
+  m.frustumCulled = false;
+  return m;
+}
+// generation logic: the three axes on the ground (red, dashed, like the portfolio's diagram red)
+const axisGroup = new THREE.Group(); axisGroup.visible = false; scene.add(axisGroup);
+const AXES = [
+  [[AXIS_X, -84], [AXIS_X, 60]],                       // north - south (the truss's N-S arm)
+  [[-140, 30.6], [6, -38.8]],                          // diagonal (the footbridge arm)
+  [[AXIS_X, -6], [150, -6]],                           // east - west programme axis (under the art-center deck)
+].map(pts => ribbon(pts, 1.25, 3.2, ribbonMat(0xef3e6b, { dash: 7, speed: 0.6, depthTest: false }), 7));
+AXES.forEach(m => { m.renderOrder = 30; axisGroup.add(m); });
+// circulation: drawn over the plan (no depth test), each family revealed in turn, then running
+const flowGroup = new THREE.Group(); flowGroup.visible = false; scene.add(flowGroup);
+// vehicle loop on the road centrelines, measured from the model's road / sidewalk meshes:
+// north z = -86, south z = 79 + 0.106 x, east x = 162 + 0.1 z, west x = -160 - 0.335 z (corners = their crossings)
+const CAR_LOOP = [[0, -86], [153.4, -86], [171.8, 97.2], [-180, 59.9], [-131.2, -86], [0, -86]];
+const FLOWS = [
+  { col: 0x7b8794, w: 3.2, opt: { dash: 6, speed: 1.4 }, head: 0, y: 2, paths: [
+    rounded(CAR_LOOP, 14)] },
+  { col: 0xef3e6b, w: 5, opt: { chev: 10, speed: 0.8 }, head: 9, y: 60, paths: [
+    [[-136, 29.4], [-62, -5.6]], [[AXIS_X, 58], [AXIS_X, -12]], [[AXIS_X, -14], [AXIS_X, -80]], [[-50, -9], [96, -9]]] },
+  { col: 0xf7a823, w: 3.4, opt: { chev: 8, speed: 1 }, head: 8, y: 61, paths: [
+    [[AXIS_X, -104], [AXIS_X, -88]], [[98, -104], [98, -20], [98, 56]], [[-22, 84], [-22, 2]], [[-170, 48], [-140, 33]], [[176, -28], [146, -28]]] },
+  { col: 0x2aa7df, w: 3.4, opt: { dash: 5, speed: 0.8 }, head: 7, y: 62, paths: [
+    [[-8, -3], [108, -3], [118, -3], [118, 28]], [[118, -3], [118, -48]]] },
+].map(f => ({ ...f, meshes: f.paths.map(pts => {
+  const m = ribbon(pts, f.y, f.w, ribbonMat(f.col, { ...f.opt, depthTest: false }), f.head); m.renderOrder = 30; flowGroup.add(m); return m;
+}) }));
+
+// ---------- camera keyframes (p = section progress 0..1) ----------
+// dir: direction from target to camera (three coords: x east, y up, z south); dist in metres
+// Timeline:  0.00 aerial (title) -> 0.04-0.11 rotate up into a north-up plan -> 0.12-0.14 crossfade into the
+// location map at the same scale -> 0.14-0.33 map zooms out, its layers appear, zooms back -> 0.33-0.36 back to 3D
+// -> 0.36-0.42 tilt down -> 0.42-1.00 the model story (lift, explode, close-up, masterplan).
+const PLAN = [0.0, 1.0, 0.0001];
+const KEYS = [
+  // opening axonometric: 35° down from the south-west, no perspective; framed close on the site (fit margin m),
+  // site sits below the title, the city above it fades into the page
+  // 0 -> 0.14 is one continuous move (see cameraAt): rotate to plan while zooming out, no stop in between
+  { p: 0.00,   dir: [-0.579, 0.574, 0.579], dist: 100, tgt: [0, 85, 0], m: 1.25 },
+  { p: 0.14,   dir: PLAN, dist: 2600, tgt: [0, 0, 0] }, // far enough that the map (2694 px) is shown near its own resolution
+  { p: 0.33,   dir: PLAN, dist: 2600, tgt: [0, 0, 0] },
+  { p: 0.36,   dir: PLAN, dist: 700,  tgt: [0, 0, 0] },
+  // model story: distance comes from the fit; m > 0.9 trims the side margins (the fit box is conservative)
+  { p: 0.42,   dir: [-1.0, 1.05, 1.3], dist: 100, tgt: [0, 12, 0], m: 1.124, ox: 0.07 },  // aerial: the whole site in view, left margin trimmed
+  // steeper views while lifted / exploded, so the heritage buildings under the roof and behind the museum stay visible
+  { p: 0.555,  dir: [-1.3, 1.55, 1.0], dist: 100, tgt: [0, 40, 0], m: 1.4 },
+  { p: 0.6425, dir: [-1.0, 1.6, 1.2], dist: 100, tgt: [0, 75, 0], m: 1.4 },
+  { p: 0.738,  dir: [-0.75, 1.6, 1.35], dist: 100, tgt: [0, 75, 0], m: 1.2 },
+  { p: 0.841,  dir: [-1.35, 0.75, 0.85], dist: 100, tgt: [10, 14, 0], m: 1.5 }, // close-up (axonometric: framed by the fit margin)
+  { p: 0.944,  dir: PLAN, dist: 640, tgt: [0, 0, 0] },
+  { p: 1.00,   dir: PLAN, dist: 600, tgt: [0, 0, 0] },
+];
+// story time for the model part: p 0.42..1 -> q 0.27..1 (all explode / palette / label ramps are written in q)
+const storyQ = p => p < 0.42 ? 0.27 : 0.27 + (p - 0.42) / 0.58 * 0.73;
+// fit: the whole site (every design group, wherever the explode has moved it) stays inside the frame
+const FIT_GROUPS = ['heritage', 'museum', 'gallery', 'hotel', 'soho', 'truss', 'canopy', 'other'];
+const restBoxes = {};
+const PLOT_BOX = new THREE.Box3(new THREE.Vector3(-162, 0, -82), new THREE.Vector3(162, 2, 82));
+function captureRestBoxes() {
+  for (const g of FIT_GROUPS) if (groups[g]) {
+    const b = new THREE.Box3().setFromObject(groups[g]);
+    b.min.y -= groups[g].position.y; b.max.y -= groups[g].position.y;
+    restBoxes[g] = b;
+  }
+}
+const fitBox = new THREE.Box3(), corner = new THREE.Vector3();
+let frameHalfH = 1; // metres from frame centre to top edge at the target (base fov) — used to line up the map
+const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const clamp01 = v => Math.min(1, Math.max(0, v));
+const ramp = (p, a, b) => ease(clamp01((p - a) / (b - a)));
+const v3 = a => new THREE.Vector3(...a);
+// distance at which no corner of the site leaves the frame (any window shape), for fit margin MX
+function fitDist(yaw, pitch, tgt, MX, k0) {
+  const dir = new THREE.Vector3(Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch), Math.cos(pitch) * Math.cos(yaw));
+  const fwd = dir.clone().negate();
+  const upHint = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+  const right = new THREE.Vector3().crossVectors(fwd, upHint).normalize();
+  const up = new THREE.Vector3().crossVectors(right, fwd);
+  fitBox.copy(PLOT_BOX);
+  for (const [g, b] of Object.entries(restBoxes)) {
+    const dy = groups[g].position.y;
+    fitBox.expandByPoint(corner.set(b.min.x, b.min.y + dy, b.min.z)).expandByPoint(corner.set(b.max.x, b.max.y + dy, b.max.z));
+  }
+  const MY = MX * 0.89;
+  let d = 0;
+  for (let c = 0; c < 8; c++) {
+    corner.set(c & 1 ? fitBox.max.x : fitBox.min.x, c & 2 ? fitBox.max.y : fitBox.min.y, c & 4 ? fitBox.max.z : fitBox.min.z).sub(tgt);
+    const zf = corner.dot(fwd);
+    d = Math.max(d, Math.abs(corner.dot(right)) / (MX * k0 * camera.aspect) - zf, Math.abs(corner.dot(up)) / (MY * k0) - zf);
+  }
+  return d;
+}
+const OPEN_END = 0.14, ROT_END = 0.12;
+let openRate = 20; // d ln(scale) / dP with which the opening zoom arrives at OPEN_END; the map zoom continues at it
+const yp = d => { const v = v3(d).normalize(); return [Math.atan2(v.x, v.z), Math.asin(v.y)]; };
+function cameraAt(p) {
+  const k0 = Math.tan(THREE.MathUtils.degToRad(baseFov / 2)), k1 = Math.tan(THREE.MathUtils.degToRad(0.3));
+  let yaw, pitch, dist, tgt;
+  if (p < OPEN_END) {
+    // opening -> plan -> map as ONE move: rotation eases into north-up by ROT_END while the zoom-out keeps going
+    // (log scale, gentle start, full speed at OPEN_END) so it hands over to the map zoom without a stop
+    const A = KEYS[0], B = KEYS[1];
+    const [ya, pa] = yp(A.dir), [yb, pb] = yp(B.dir);
+    let dy = yb - ya; if (dy > Math.PI) dy -= 2 * Math.PI; if (dy < -Math.PI) dy += 2 * Math.PI;
+    const r = ease(clamp01(p / ROT_END));
+    yaw = ya + dy * r; pitch = Math.min(pa + (pb - pa) * r, Math.PI / 2 - 1e-4);
+    tgt = v3(A.tgt).lerp(v3(B.tgt), r);
+    const u = clamp01(p / OPEN_END), w = 1 - Math.cos(u * Math.PI / 2);
+    const d0 = fitDist(ya, pa, v3(A.tgt), A.m, k0);
+    dist = Math.exp(Math.log(d0) + (Math.log(B.dist) - Math.log(d0)) * w);
+    dist = Math.max(dist, fitDist(yaw, pitch, tgt, A.m + (0.9 - A.m) * r, k0));
+    openRate = Math.log(B.dist / d0) * (Math.PI / 2) / OPEN_END;
+  } else {
+    let i = 1;
+    while (i < KEYS.length - 2 && p > KEYS[i + 1].p) i++;
+    const A = KEYS[i], B = KEYS[i + 1];
+    const t = ease(clamp01((p - A.p) / (B.p - A.p)));
+    // heading (yaw) and tilt (pitch) interpolate separately, so moves into a plan are one steady rotation
+    const [ya, pa] = yp(A.dir), [yb, pb] = yp(B.dir);
+    let dy = yb - ya; if (dy > Math.PI) dy -= 2 * Math.PI; if (dy < -Math.PI) dy += 2 * Math.PI;
+    yaw = ya + dy * t; pitch = Math.min(pa + (pb - pa) * t, Math.PI / 2 - 1e-4);
+    tgt = v3(A.tgt).lerp(v3(B.tgt), t);
+    dist = A.dist + (B.dist - A.dist) * t;
+    dist = Math.max(dist, fitDist(yaw, pitch, tgt, (A.m || 0.9) + ((B.m || 0.9) - (A.m || 0.9)) * t, k0));
+    // ox: pan the framed view sideways after the fit (fraction of the half frame width, + = view moves right)
+    const ox = (A.ox || 0) + ((B.ox || 0) - (A.ox || 0)) * t;
+    if (ox) tgt.add(new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)).multiplyScalar(ox * dist * k0 * camera.aspect));
+  }
+  const dir = new THREE.Vector3(Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch), Math.cos(pitch) * Math.cos(yaw));
+  frameHalfH = dist * k0;
+  // plan views: dolly-zoom to a near-orthographic view (fov -> 0.6 deg, camera pulls back, framing kept)
+  // the whole story is a parallel (axonometric) projection: no perspective anywhere
+  const o = 1;
+  const k = Math.exp(Math.log(k0) + (Math.log(k1) - Math.log(k0)) * o);
+  const extra = dist * k0 / k - dist;
+  dist += extra;
+  camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(k));
+  camera.near = o > 0 ? Math.max(5, extra - 400) : 5;
+  camera.far = 9000 + extra;
+  camera.updateProjectionMatrix();
+  scene.fog.near = 850 + extra + o * dist; scene.fog.far = 3700 + extra + o * dist; // no haze in plan views
+  camera.position.copy(tgt).addScaledVector(dir, dist);
+  camera.up.set(-Math.sin(yaw), 0, -Math.cos(yaw)); // horizontal "forward": same as world-up for a tilted view, still defined looking straight down
+  camera.lookAt(tgt);
+  camera.updateMatrixWorld(); // labels project with this frame's camera, not the previous one
+}
+
+// ---------- analysis chapters inserted into the story: the base timeline u pauses while a chapter plays ----------
+// at = base-timeline moment the chapter plays at, len = its scroll length (in base-timeline units), stops = local
+// positions the next-scene arrow halts at
+const CHAPTERS = [
+  { id: 'district', at: 0.29,  len: 0.30, stops: [0.14, 0.28, 0.42, 0.56, 0.70, 0.84] },
+  { id: 'roofgen',  at: 0.54,  len: 0.15, stops: [0.30, 0.56, 0.90] },
+  { id: 'zoning',   at: 0.69,  len: 0.10, stops: [0.84] },
+  { id: 'flow',     at: 0.975, len: 0.15, stops: [0.27, 0.45, 0.63, 0.86] },
+];
+const TOTAL = 1 + CHAPTERS.reduce((s, c) => s + c.len, 0);
+section.style.setProperty('--story-length', Math.round(1400 * TOTAL) + 'vh');
+// section progress -> { u: base timeline, ch: chapter id or null, t: progress inside the chapter }
+function timeline(P) {
+  let T = P * TOTAL;
+  for (const c of CHAPTERS) {
+    if (T < c.at) break;
+    if (T < c.at + c.len) return { u: c.at, ch: c.id, t: (T - c.at) / c.len };
+    T -= c.len;
+  }
+  return { u: Math.min(1, T), ch: null, t: 0 };
+}
+// base-timeline moment (or a chapter's local t) -> section progress
+function toP(u, ch = null, t = 0) {
+  let T = u;
+  for (const c of CHAPTERS) {
+    if (ch === c.id) return (T + c.len * t) / TOTAL;
+    if (u > c.at) T += c.len;
+  }
+  return T / TOTAL;
+}
+const chapterIn = (tl, id) => tl.ch === id ? ramp(tl.t, 0, 0.07) * (1 - ramp(tl.t, 0.93, 1)) : 0;
+const distEl = document.getElementById('meiyuanDistrict');
+const DL = ['roads', 'public', 'iconic', 'intervention', 'function', 'landscape'];
+const dImgs = distEl ? Object.fromEntries([...distEl.querySelectorAll('[data-dl]')].map(e => [e.dataset.dl, e])) : {};
+const dSteps = distEl ? [...distEl.querySelectorAll('.d-steps li')] : [];
+const dKeys = distEl ? [...distEl.querySelectorAll('.d-keys > div')] : [];
+const dFig = distEl?.querySelector('.d-fig');
+const chapEls = Object.fromEntries([...section.querySelectorAll('.chap')].map(e => [e.dataset.ch, e]));
+let chapterNow = { u: 0, ch: null, t: 0 };
+function updateDistrict(tl) {
+  if (!distEl) return;
+  const on = chapterIn(tl, 'district');
+  distEl.style.opacity = on.toFixed(3);
+  distEl.style.visibility = on > 0.001 ? 'visible' : 'hidden';
+  if (on <= 0.001) return;
+  dFig.style.transform = `scale(${(0.96 + 0.04 * on).toFixed(4)})`;
+  const x = (tl.t - 0.07) / 0.14; // theme index 0..6
+  DL.forEach((k, i) => {
+    const vin = ramp(x, i - 0.1, i + 0.3), vout = i === DL.length - 1 ? 0 : ramp(x, i + 0.9, i + 1.1);
+    const img = dImgs[k]; if (!img) return;
+    img.style.opacity = (vin * (1 - vout)).toFixed(3);
+    img.style.clipPath = vin < 1 ? `inset(0 ${((1 - vin) * 100).toFixed(1)}% 0 0)` : '';
+  });
+  const act = Math.max(0, Math.min(DL.length - 1, Math.floor(x + 0.1)));
+  dSteps.forEach((li, i) => li.classList.toggle('on', i === act));
+  dKeys.forEach((d, i) => d.classList.toggle('on', i === act));
+}
+function showChap(id, on) {
+  const el = chapEls[id]; if (!el) return;
+  el.style.opacity = on.toFixed(3);
+  el.style.visibility = on > 0.001 ? 'visible' : 'hidden';
+  el.style.transform = `translateY(${((1 - on) * 14).toFixed(1)}px)`;
+}
+function updateChapters(tl) {
+  updateDistrict(tl);
+  // generation logic: collapse, then axes -> truss -> roof
+  const g = chapterIn(tl, 'roofgen');
+  showChap('roofgen', g);
+  if (tl.ch === 'roofgen') {
+    const t = tl.t;
+    const collapse = ramp(t, 0.0, 0.1);
+    const axes = ramp(t, 0.1, 0.3), truss = ramp(t, 0.3, 0.56), roof = ramp(t, 0.56, 0.9);
+    TRUSS_R.value = truss > 0 ? 2 + truss * 150 : (1 - collapse) * 150 + 0.001;
+    ROOF_GROW.value = roof > 0 ? roof : 1 - collapse;
+    if (groups.canopy) groups.canopy.visible = roof > 0 || collapse < 1;
+    axisGroup.visible = true;
+    AXES.forEach((m, i) => {
+      m.material.uniforms.uReveal.value = ramp(axes, i * 0.25, i * 0.25 + 0.5);
+      m.material.uniforms.uOpacity.value = (1 - ramp(t, 0.92, 1)) * 0.95;
+    });
+    const step = t < 0.3 ? 0 : t < 0.56 ? 1 : 2;
+    chapEls.roofgen?.querySelectorAll('.d-steps li').forEach((li, i) => li.classList.toggle('on', i === step));
+  } else {
+    TRUSS_R.value = 1e5; ROOF_GROW.value = 1; axisGroup.visible = false;
+    if (groups.canopy) groups.canopy.visible = true;
+  }
+  if (groups.canopy) ROOF_BASE.value = 0.8 + groups.canopy.position.y;
+  // programme zoning: groups flood with their colour one after another
+  const z = chapterIn(tl, 'zoning');
+  showChap('zoning', z);
+  ZONE_ORDER.forEach((k, i) => {
+    const v = tl.ch === 'zoning' ? ramp(tl.t, 0.08 + i * 0.1, 0.18 + i * 0.1) * (1 - ramp(tl.t, 0.92, 1)) : 0;
+    for (const u of ZONE_UNIS[k] || []) u.value = v;
+    chapEls.zoning?.querySelector(`[data-g="${k}"]`)?.classList.toggle('on', v > 0.5);
+  });
+  // circulation: vehicles, spine, visitor routes, elevated links drawn in turn, then all keep running
+  const f = chapterIn(tl, 'flow');
+  showChap('flow', f);
+  flowGroup.visible = f > 0.001;
+  if (f > 0.001) {
+    const keys = chapEls.flow?.querySelectorAll('.f-keys span') || [];
+    FLOWS.forEach((fl, i) => {
+      const r = ramp(tl.t, 0.08 + i * 0.18, 0.24 + i * 0.18);
+      fl.meshes.forEach(m => { m.material.uniforms.uReveal.value = r; m.material.uniforms.uOpacity.value = f * 0.95; });
+      keys[i]?.classList.toggle('on', r > 0.3);
+    });
+  }
+  return { district: chapterIn(tl, 'district'), flow: f, any: Math.max(chapterIn(tl, 'district'), g, z, f) };
+}
+
+// ---------- animation state from progress ----------
+const tmp = new THREE.Vector3();
+function applyState(Pn) {
+  const tl = chapterNow = timeline(Pn);
+  const P = tl.u; let p = storyQ(P); // p below is story time; P is the base timeline (chapters paused out)
+  const lift = ramp(p, 0.30, 0.42) * (1 - ramp(p, 0.69, 0.79));
+  const spread = ramp(p, 0.46, 0.56) * (1 - ramp(p, 0.68, 0.77));
+  for (const [g, grp] of Object.entries(groups)) {
+    const ex = EXPLODE_Y[g] || 0, li = LIFT[g] || 0;
+    // lift first (roof + truss), then every layer settles at its exploded height
+    grp.position.set(0, li * lift * (1 - spread) + ex * spread, 0);
+  }
+  if (groups.soho) SOHO_OFF.copy(groups.soho.position);
+  // surrounding city sinks into the ground while the design is exploded (no transparency artefacts)
+  const ctx = 1 - ramp(p, 0.44, 0.52) * (1 - ramp(p, 0.70, 0.78));
+  for (const g of ['context', 'outer']) if (groups[g]) {
+    groups[g].scale.y = Math.max(0.001, ctx);
+    groups[g].visible = ctx > 0.01;
+  }
+  // realistic -> drawing palette while the design is taken apart, back to realistic for the close-up
+  const dg = ramp(p, 0.30, 0.38) * (1 - ramp(p, 0.70, 0.77));
+  DIAG.value = dg;
+  labelsEl.classList.toggle('drawing', dg > 0.5);
+  EDGE_MAT.opacity = dg * 0.42; EDGE_RED.opacity = dg * 0.5; EDGE_GROUND.opacity = dg * 0.5;
+  for (const l of edgeLines) l.visible = dg > 0.01;
+  grid.material.opacity = dg * 0.45; grid.visible = dg > 0.01;
+  sky.material.uniforms.diag.value = dg;
+  scene.fog.color.copy(FOG_REAL).lerp(FOG_DIAG, dg);
+  sun.intensity = 2.7 - 0.9 * dg;
+  scene.environmentIntensity = 0.75 * (1 - 0.85 * dg);
+  fill.intensity = 1.5 * dg;
+  sun.shadow.intensity = 1 - 0.45 * dg;
+  cameraAt(P);
+  updateMap(P);
+  const chv = updateChapters(tl);
+
+  // labels: during spread, and in the final plan view (not over the circulation diagram)
+  const showTags = Math.max(ramp(p, 0.52, 0.57) * (1 - ramp(p, 0.66, 0.70)), ramp(p, 0.90, 0.95)) * (1 - chv.any);
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  for (const [g, { el, anchor }] of Object.entries(tags)) {
+    let vis = showTags;
+    if (g === 'canopy' && p > 0.85) vis = 0;
+    tmp.copy(anchor).add(groups[g].position).project(camera);
+    if (tmp.z > 1) vis = 0;
+    el.style.opacity = vis.toFixed(3);
+    el.style.transform = `translate(${(tmp.x * 0.5 + 0.5) * w}px, ${(-tmp.y * 0.5 + 0.5) * h}px) translate(-50%, -100%)`;
+  }
+
+  // captions (data-from / data-to are section progress)
+  for (const c of caps) {
+    const a = +c.dataset.from, b = +c.dataset.to, f = 0.02;
+    const o = clamp01((P - a) / f) * clamp01((b - P) / f) * (1 - chv.any);
+    c.style.opacity = o.toFixed(3);
+    const y = (1 - o) * 24;
+    c.style.transform = c.classList.contains('cap-title') ? `translate(-50%, ${y}px)` : `translateY(${y}px)`;
+  }
+  barEl.style.height = (Pn * 100).toFixed(2) + '%';
+  if (fadeEl) fadeEl.style.opacity = (1 - ramp(P, 0.025, 0.07)).toFixed(3); // the city above the site fades out behind the title
+}
+
+// ---------- location map (区位分析): layers exported from the portfolio's Illustrator file ----------
+// plane = 2694 x 1847 px (map + landmark collage below it); the red site frame is centred at (54.64 %, 33.73 %)
+// and is 86.4 px (= 320.8 m) wide
+const mapEl = document.getElementById('meiyuanMap');
+const mapPlane = mapEl && mapEl.querySelector('.map-plane');
+const mapLayers = mapEl ? Object.fromEntries([...mapEl.querySelectorAll('[data-layer]')].map(e => [e.dataset.layer, e])) : {};
+const MAP_W = 2694, MAP_H = 1847, MAP_AX = 0.5464, MAP_AY = 0.4921 * 1266 / 1847, MAP_SITE_PX = 86.4, SITE_M = 320.8;
+const mapCap = caps.find(c => c.dataset.from === '0.16'); // the map's caption: keep the fitted map above it
+let mapCover = false;
+function updateMap(P) {
+  if (!mapEl) return;
+  const on = ramp(P, 0.12, 0.14) * (1 - ramp(P, 0.33, 0.355));
+  mapEl.style.opacity = on.toFixed(3);
+  mapEl.style.visibility = on > 0.001 ? 'visible' : 'hidden';
+  mapCover = on > 0.999;
+  if (on <= 0.001) return;
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  const sMatch = (SITE_M * (h / 2) / frameHalfH) / MAP_SITE_PX;      // same scale as the 3D plan underneath
+  // whole map + collage in view, between the top bar and the caption box
+  const y0 = 60, y1 = Math.max(y0 + 200, mapCap ? Math.min(h - 8, mapCap.offsetTop - 14) : h - 8);
+  const sFit = Math.min(w * 0.96 / MAP_W, (y1 - y0) / MAP_H);
+  // zoom-out starts at the speed the 3D zoom arrived with (ease-out only), so there is no stop at the handover
+  // (Hermite curve: start slope = the 3D zoom's speed, end slope 0)
+  const L = 0.07, zu = clamp01((P - OPEN_END) / L);
+  const s0 = Math.min(3, openRate * L / Math.max(0.05, Math.log(sMatch / sFit)));
+  const zin = s0 * (zu - 2 * zu * zu + zu * zu * zu) + (3 * zu * zu - 2 * zu * zu * zu);
+  const z = zin * (1 - ramp(P, 0.29, 0.33));
+  const s = Math.exp(Math.log(sMatch) + (Math.log(sFit) - Math.log(sMatch)) * z);
+  const ax = w / 2 + (((w - MAP_W * sFit) / 2 + MAP_AX * MAP_W * sFit) - w / 2) * z;
+  const ay = h / 2 + (((y0 + y1) / 2 - MAP_H * sFit / 2 + MAP_AY * MAP_H * sFit) - h / 2) * z;
+  mapPlane.style.transform = `translate(${(ax - MAP_AX * MAP_W * s).toFixed(1)}px, ${(ay - MAP_AY * MAP_H * s).toFixed(1)}px) scale(${s.toFixed(5)})`;
+  const out = 1 - ramp(P, 0.29, 0.31);
+  const show = { grid: ramp(P, 0.19, 0.21), rings: ramp(P, 0.21, 0.23), axis: ramp(P, 0.23, 0.245), insets: ramp(P, 0.24, 0.255), collage: ramp(P, 0.25, 0.27) };
+  for (const [k, v] of Object.entries(show)) if (mapLayers[k]) mapLayers[k].style.opacity = (v * out).toFixed(3);
+}
+
+// ---------- scroll + render loop ----------
+let target = 0, current = 0, needsRender = true, baseFov = 28;
+function readScroll() {
+  const r = section.getBoundingClientRect();
+  const total = section.offsetHeight - window.innerHeight;
+  target = clamp01(-r.top / total);
+}
+function resize() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  renderer.setSize(w, h, false);
+  if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); }
+  camera.aspect = w / h;
+  baseFov = w / h < 0.8 ? 42 : 28;
+  camera.fov = baseFov;
+  camera.updateProjectionMatrix();
+  needsRender = true;
+}
+function draw() {
+  if (mapCover) return; // the location map fully covers the 3D view
+  if (composer) composer.render(); else renderer.render(scene, camera);
+}
+window.addEventListener('scroll', () => { readScroll(); needsRender = true; }, { passive: true });
+window.addEventListener('resize', resize);
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+// ---------- normal scrolling + a "next scene" arrow on the right that glides to the next preset scene ----------
+// stops: opening axon · full location map · aerial · roof + truss lifted · full explode · close-up · masterplan
+// (base-timeline moments, mapped through the inserted chapters, plus every chapter's own steps)
+const STOPS = [...[0, 0.275, 0.42, 0.54, 0.69, 0.84, 0.975].map(u => toP(u)),
+  ...CHAPTERS.flatMap(c => c.stops.map(t => toP(c.at, c.id, t))), 1].sort((a, b) => a - b);
+let tween = null;
+const scrollForP = p => section.offsetTop + p * (section.offsetHeight - window.innerHeight);
+const easeIO = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const nextStop = () => STOPS.find(s => s > target + 0.004);
+function glideTo(pn) {
+  // slow, deliberate glide: ~4.5-11 s per scene
+  tween = { y0: window.scrollY, y1: scrollForP(pn), t0: performance.now(), dur: reduced ? 0 : Math.min(11000, 4500 + 17500 * Math.abs(pn - target)) };
+}
+const nextBtn = document.getElementById('meiyuanNext'), prevBtn = document.getElementById('meiyuanPrev');
+function step(dir) {
+  // during a glide another click skips on to the scene after (or before) it
+  const from = tween ? tween.p1 : target;
+  const n = dir > 0 ? STOPS.find(s => s > from + 0.004) : [...STOPS].reverse().find(s => s < from - 0.004);
+  if (n === undefined) {
+    tween = null;
+    window.scrollTo({ top: dir > 0 ? section.offsetTop + section.offsetHeight : section.offsetTop - window.innerHeight, behavior: reduced ? 'auto' : 'smooth' });
+    return;
+  }
+  glideTo(n); tween.p1 = n;
+}
+if (nextBtn) nextBtn.addEventListener('click', () => step(1));
+if (prevBtn) prevBtn.addEventListener('click', () => step(-1));
+// any manual scroll input takes over from a running glide
+const cancelGlide = () => { tween = null; };
+window.addEventListener('wheel', cancelGlide, { passive: true });
+window.addEventListener('touchstart', cancelGlide, { passive: true });
+window.addEventListener('keydown', e => { if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', ' ', 'Home', 'End'].includes(e.key)) cancelGlide(); });
+function updateNextBtn() {
+  if (!nextBtn) return;
+  const r = section.getBoundingClientRect();
+  const pinnedNow = r.top <= 1 && r.bottom >= window.innerHeight - 1;
+  nextBtn.classList.toggle('show', pinnedNow && target < 0.99);
+  if (prevBtn) prevBtn.classList.toggle('show', pinnedNow && target > 0.01);
+}
+
+function frame() {
+  if (tween) {
+    const now = performance.now();
+    const k = tween.dur ? clamp01((now - tween.t0) / tween.dur) : 1;
+    window.scrollTo({ top: tween.y0 + (tween.y1 - tween.y0) * easeIO(k), behavior: 'instant' });
+    readScroll();
+    current = target; needsRender = true; // the glide is already eased: follow it exactly
+    if (k >= 1) tween = null;
+  }
+  updateNextBtn();
+  // running dashes / chevrons in the axis and circulation diagrams
+  if (chapterNow.ch === 'flow' || chapterNow.ch === 'roofgen') { TIME.value = performance.now() / 1000; needsRender = true; }
+  const d = target - current;
+  if (Math.abs(d) > 0.00005 || needsRender) {
+    current = reduced ? target : current + d * 0.1;
+    applyState(current);
+    draw();
+    needsRender = false;
+  }
+  requestAnimationFrame(frame);
+}
+readScroll(); current = target; resize(); frame();
+// debug hook: jump straight to a progress value without smoothing
+window.__meiyuan = { jump(p) { current = target = p; applyState(p); draw(); }, KEYS, camera, groups, roofKitStats, toP, timeline, CHAPTERS, STOPS };

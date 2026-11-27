@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jiajun Peng · Portfolio</title>
+  <meta name="description" content="Urban design portfolio of Jiajun Peng, Georgia Institute of Technology — selected works 2020–2025.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#top">JIAJUN PENG</a>
+    <nav class="topnav">
+      <a href="#meiyuan" data-i18n="nav.p1">Meiyuan</a>
+      <a href="#retreat" class="soon" data-i18n="nav.p2">Retreat</a>
+      <a href="#nexus" class="soon" data-i18n="nav.p3">Green Nexus</a>
+      <a href="#research" class="soon" data-i18n="nav.p4">Research</a>
+    </nav>
+    <button class="lang" id="langToggle" aria-label="Switch language">中文</button>
+  </header>
+
+  <main id="top">
+    <!-- HERO -->
+    <section class="hero">
+      <p class="eyebrow" data-i18n="hero.eyebrow">Urban Design Portfolio</p>
+      <h1 class="hero-title">Portfolio.</h1>
+      <p class="hero-sub" data-i18n="hero.sub">Selected Works 2020–2025</p>
+      <p class="hero-meta" data-i18n="hero.meta">Georgia Institute of Technology</p>
+      <div class="scroll-cue" aria-hidden="true"><span></span></div>
+    </section>
+
+    <!-- PROLOGUE -->
+    <section class="prologue">
+      <p class="lead" data-i18n="prologue.lead">Urban design is not just about shaping physical spaces — it's about creating environments that connect people, meet their needs, and adapt to future challenges.</p>
+      <p class="body" data-i18n="prologue.body">From the renewal of abandoned railways in Nanjing to the design of sustainable waterfronts in Helsinki, my work spans diverse urban contexts. I strive to integrate research with practical, community-focused strategies — making cities vibrant, inclusive, and resilient for all.</p>
+    </section>
+
+    <!-- 01 MEIYUAN : scroll-driven 3D story -->
+    <section class="story" id="meiyuan" style="--story-length: 1400vh">
+      <div class="stage">
+        <canvas class="gl" id="meiyuanCanvas" aria-label="Interactive 3D model of the Meiyuan renewal design"></canvas>
+        <div class="fade-top" id="meiyuanFade" aria-hidden="true"></div>
+        <!-- location map (区位分析): the 3D plan crossfades into it at the same scale, then it zooms out -->
+        <div class="map" id="meiyuanMap" aria-label="Location analysis map of the site in central Nanjing">
+          <div class="map-plane">
+            <img data-layer="base" src="assets/mapping/meiyuan/base.webp" alt="" decoding="async">
+            <img data-layer="grid" src="assets/mapping/meiyuan/grid.webp" alt="" decoding="async">
+            <img data-layer="rings" src="assets/mapping/meiyuan/rings.webp" alt="" decoding="async">
+            <img data-layer="axis" src="assets/mapping/meiyuan/axis.webp" alt="" decoding="async">
+            <img data-layer="insets" src="assets/mapping/meiyuan/insets.webp" alt="" decoding="async">
+            <img data-layer="collage" src="assets/mapping/meiyuan/collage.webp" alt="Landmarks along the historical axis, west to east" decoding="async">
+          </div>
+        </div>
+        <!-- district analysis (现状分析), Sasaki-style layers on paper: played as a chapter inside the location map -->
+        <div class="district" id="meiyuanDistrict" aria-label="Existing conditions of the Meiyuan New Village district">
+          <figure class="d-fig">
+            <img data-dl="base" src="assets/analysis/district/base.webp" alt="" decoding="async">
+            <img data-dl="roads" src="assets/analysis/district/roads.webp" alt="" decoding="async">
+            <img data-dl="public" src="assets/analysis/district/public.webp" alt="" decoding="async">
+            <img data-dl="iconic" src="assets/analysis/district/iconic.webp" alt="" decoding="async">
+            <img data-dl="intervention" src="assets/analysis/district/intervention.webp" alt="" decoding="async">
+            <img data-dl="function" src="assets/analysis/district/function.webp" alt="" decoding="async">
+            <img data-dl="landscape" src="assets/analysis/district/landscape.webp" alt="" decoding="async">
+            <span class="d-site"><i></i><b data-i18n="d.site">Site · 2.7 ha</b></span>
+            <svg class="d-north" viewBox="0 0 24 44" aria-hidden="true"><path d="M12 3 L19 24 L12 19 L5 24 Z"/><text x="12" y="40">N</text></svg>
+          </figure>
+          <aside class="d-panel">
+            <p class="d-eyebrow" data-i18n="d.eyebrow">Existing conditions</p>
+            <h3 data-i18n="d.title">Meiyuan New Village district</h3>
+            <ol class="d-steps">
+              <li data-k="roads"><b>01</b><span data-i18n="d.roads">Road system</span></li>
+              <li data-k="public"><b>02</b><span data-i18n="d.public">Public space</span></li>
+              <li data-k="iconic"><b>03</b><span data-i18n="d.iconic">Iconic buildings</span></li>
+              <li data-k="intervention"><b>04</b><span data-i18n="d.intervention">Architectural intervention</span></li>
+              <li data-k="function"><b>05</b><span data-i18n="d.function">Building function</span></li>
+              <li data-k="landscape"><b>06</b><span data-i18n="d.landscape">Landscape resources</span></li>
+            </ol>
+            <div class="d-keys">
+              <div data-k="roads"><span><i style="--c:#7b8794"></i><em data-i18n="d.k.motor">Motor vehicle</em></span><span><i style="--c:#f7a823"></i><em data-i18n="d.k.mixed">Mixed traffic</em></span><span><i style="--c:#ef3e6b"></i><em data-i18n="d.k.walk">Walk</em></span></div>
+              <div data-k="public"><span><i style="--c:#ff6a3d"></i><em data-i18n="d.k.squares">Squares</em></span><span><i style="--c:#7dc242"></i><em data-i18n="d.k.belt">Landscape belt along the river</em></span></div>
+              <div data-k="iconic"><span><i style="--c:#ff5b3a"></i><em data-i18n="d.k.iconic">Iconic / historic buildings</em></span></div>
+              <div data-k="intervention"><span><i style="--c:#36475f"></i><em data-i18n="d.k.remove">Remove</em></span><span><i style="--c:#c3c8cd"></i><em data-i18n="d.k.keep">Keep original</em></span><span><i style="--c:#13a8a8"></i><em data-i18n="d.k.replace">Functional replacement</em></span><span><i style="--c:#ef3e6b"></i><em data-i18n="d.k.facade">Facade renovation &amp; functional replacement</em></span></div>
+              <div data-k="function"><span><i style="--c:#ef3e5b"></i><em data-i18n="d.k.retail">Retail</em></span><span><i style="--c:#2aa7df"></i><em data-i18n="d.k.leisure">Leisure</em></span><span><i style="--c:#f7b52c"></i><em data-i18n="d.k.office">Office</em></span><span><i style="--c:#8c62c4"></i><em data-i18n="d.k.culture">Culture</em></span><span><i style="--c:#e17bc4"></i><em data-i18n="d.k.homestay">Culture &amp; homestay</em></span><span><i style="--c:#139f7e"></i><em data-i18n="d.k.hotel">Office &amp; hotel</em></span></div>
+              <div data-k="landscape"><span><i style="--c:#2f9fe8"></i><em data-i18n="d.k.river">River</em></span><span><i class="dot" style="--c:#189660"></i><em data-i18n="d.k.plane">Plane trees</em></span><span><i class="dot" style="--c:#a6d55a"></i><em data-i18n="d.k.camphor">Camphor trees along the river</em></span></div>
+            </div>
+          </aside>
+        </div>
+        <div class="labels" id="meiyuanLabels" aria-hidden="true"></div>
+        <!-- analysis chapters over the 3D model (Sasaki-style legend cards) -->
+        <aside class="chap" data-ch="roofgen">
+          <p class="d-eyebrow" data-i18n="g.eyebrow">Generation logic</p>
+          <h3 data-i18n="g.title">From axis to roof</h3>
+          <ol class="d-steps">
+            <li><b>01</b><span><strong data-i18n="g.s1h">Axes</strong><em data-i18n="g.s1">Three city axes cross on the site: north–south, diagonal and east–west.</em></span></li>
+            <li><b>02</b><span><strong data-i18n="g.s2h">Truss</strong><em data-i18n="g.s2">A steel truss grows from the crossing along the axes and marks the main path.</em></span></li>
+            <li><b>03</b><span><strong data-i18n="g.s3h">Roof</strong><em data-i18n="g.s3">Vaulted bays rise over the heritage buildings, bay by bay, into one sheltering roof.</em></span></li>
+          </ol>
+        </aside>
+        <aside class="chap" data-ch="zoning">
+          <p class="d-eyebrow" data-i18n="z.eyebrow">Program zoning</p>
+          <h3 data-i18n="z.title">Six programs, one axis</h3>
+          <div class="d-keys z-keys">
+            <span data-g="heritage"><i style="--c:#ef3e5b"></i><em data-i18n="z.heritage">Retail &amp; dining — heritage buildings</em></span>
+            <span data-g="museum"><i style="--c:#8c62c4"></i><em data-i18n="z.museum">Culture — art center &amp; museum</em></span>
+            <span data-g="gallery"><i style="--c:#e17bc4"></i><em data-i18n="z.gallery">Creative — gallery &amp; workshops</em></span>
+            <span data-g="hotel"><i style="--c:#139f7e"></i><em data-i18n="z.hotel">Hospitality — conference hotel</em></span>
+            <span data-g="soho"><i style="--c:#f7b52c"></i><em data-i18n="z.soho">Office — SOHO complex</em></span>
+            <span data-g="canopy"><i style="--c:#2aa7df"></i><em data-i18n="z.public">Public — roof &amp; link truss</em></span>
+          </div>
+        </aside>
+        <aside class="chap" data-ch="flow">
+          <p class="d-eyebrow" data-i18n="f.eyebrow">Circulation</p>
+          <h3 data-i18n="f.title">How people move through the site</h3>
+          <div class="d-keys f-keys">
+            <span><i class="line" style="--c:#7b8794"></i><em data-i18n="f.car">Vehicles stay on the perimeter roads</em></span>
+            <span><i class="line" style="--c:#ef3e6b"></i><em data-i18n="f.axis">Pedestrian spine along the truss</em></span>
+            <span><i class="line" style="--c:#f7a823"></i><em data-i18n="f.visit">Visitor routes from the surrounding heritage sites</em></span>
+            <span><i class="line" style="--c:#2aa7df"></i><em data-i18n="f.link">Elevated links: SOHO · art center · museum</em></span>
+          </div>
+        </aside>
+        <div class="loading" id="meiyuanLoading"><span data-i18n="ui.loading">Loading model</span> <b id="meiyuanPct">0%</b></div>
+
+        <div class="captions">
+          <article class="cap cap-title" data-from="-0.05" data-to="0.06">
+            <p class="num">01</p>
+            <h2 data-i18n="p1.title">Reimagination of Meiyuan Legacy</h2>
+            <p class="sub" data-i18n="p1.sub">Urban Renewal Design for Meiyuan New Village Historical District · Nanjing, China · 2022</p>
+          </article>
+          <article class="cap" data-from="0.16" data-to="0.31">
+            <h3 data-i18n="p1.c1h">A district layered with history</h3>
+            <p data-i18n="p1.c1">The 2.7-hectare site sits in the southern part of the Meiyuan New Village Historical and Cultural District, surrounded by the Presidential Palace, Republic-era residences and Pilu Temple — and a constant flow of visitors.</p>
+          </article>
+          <article class="cap" data-from="0.452" data-to="0.579">
+            <h3 data-i18n="p1.c2h">A roof that protects, a truss that leads</h3>
+            <p data-i18n="p1.c2">A continuous curved roof shelters the historic buildings and creates semi-outdoor public space. A truss structure defines the main axis, guiding movement toward the core.</p>
+          </article>
+          <article class="cap" data-from="0.587" data-to="0.746">
+            <h3 data-i18n="p1.c3h">Programs along one axis</h3>
+            <p data-i18n="p1.c3">Cultural, commercial and mixed-use functions are strung along the central axis; elevated corridors connect the SOHO complex, art center and museum.</p>
+          </article>
+          <article class="cap" data-from="0.754" data-to="0.873">
+            <h3 data-i18n="p1.c4h">Activation · Revitalization · Integration</h3>
+            <ul class="triad">
+              <li><b data-i18n="p1.s1h">Activation</b><span data-i18n="p1.s1">Bring the commercial life of the new city into the cultural atmosphere of the old.</span></li>
+              <li><b data-i18n="p1.s2h">Revitalization</b><span data-i18n="p1.s2">Remove the walls; give well-preserved factory buildings new cultural functions.</span></li>
+              <li><b data-i18n="p1.s3h">Integration</b><span data-i18n="p1.s3">Weave old and new areas with circulation that eases crowds and invites encounters.</span></li>
+            </ul>
+          </article>
+          <article class="cap" data-from="0.881" data-to="1.01">
+            <h3 data-i18n="p1.c5h">Masterplan</h3>
+            <p data-i18n="p1.c5">A walkable sequence of public spaces and circulation nodes, tied together by the roof and truss system.</p>
+          </article>
+        </div>
+
+        <div class="progress" aria-hidden="true"><i id="meiyuanBar"></i></div>
+        <button class="next-scene prev" id="meiyuanPrev" type="button" aria-label="Previous scene" data-i18n-aria="prev">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="next-scene" id="meiyuanNext" type="button" aria-label="Next scene" data-i18n-aria="ui.next">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <section class="next-up">
+      <p class="eyebrow" data-i18n="ui.soon">Coming next</p>
+      <h2>02 “Retreat” · 03 Revitalized Urban Green Nexus · 04 Research</h2>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>JIAJUN PENG · Georgia Tech</p>
+  </footer>
+
+  <script src="js/i18n.js"></script>
+  <script type="module" src="js/meiyuan.js"></script>
+</body>
+</html>
