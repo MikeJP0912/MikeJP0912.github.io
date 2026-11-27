@@ -9,7 +9,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { makeTextures } from './textures.js?v=4';
+import { makeTextures } from './textures.js?v=5';
 
 const section = document.getElementById('meiyuan');
 const canvas = document.getElementById('meiyuanCanvas');
@@ -310,7 +310,7 @@ function triplanar(spec) {
 }
 const imgLoader = new THREE.TextureLoader();
 // site ground: the masterplan PSD's paving layers (no shadows / linework / roofs), same crop as the colour layer
-const SITE_GROUND = imgLoader.load('assets/textures/meiyuan_ground.webp', () => { needsRender = true; });
+const SITE_GROUND = imgLoader.load('assets/textures/meiyuan_ground.webp?v=5', () => { needsRender = true; });
 SITE_GROUND.flipY = false; SITE_GROUND.colorSpace = THREE.SRGBColorSpace;
 SITE_GROUND.wrapS = SITE_GROUND.wrapT = THREE.ClampToEdgeWrapping;
 SITE_GROUND.anisotropy = renderer.capabilities.getMaxAnisotropy();
@@ -411,6 +411,149 @@ function buildOuterCity(occupied) {
 // see-through massing for the buildings around the site. A depth-only copy is drawn after every solid object,
 // so each building shows just its nearest faces (no doubled back walls) blended at GHOST_OPACITY over what is behind.
 const GHOST_OPACITY = 0.5;
+// ---------- streets: road markings, traffic lights, street lamps (realistic look only; hidden in the diagram palette) ----------
+// Road centrelines / half-widths measured from the model's road minus sidewalk / plot meshes. Each run is one
+// straight stretch between junctions; cw0 / cw1 = a crosswalk, stop line and signal at that end.
+const STREET_RUNS = [
+  { p0: [-108, -85.5], p1: [141, -85.5], half: 5.25, centre: 'dashed', lanes: [], cw0: true, cw1: true },                  // north road
+  { p0: [158, -84.7], p1: [295, -76.8], half: 5, centre: 'dashed', lanes: [], cw0: true, cw1: false },                     // its east continuation
+  { p0: [76.5, -91], p1: [86, -130], half: 3, centre: 'none', lanes: [], cw0: true, cw1: false, sig: false },             // lanes north off it
+  { p0: [126.5, -91], p1: [127.5, -130], half: 2.5, centre: 'none', lanes: [], cw0: true, cw1: false, sig: false },
+  { p0: [148.5, -76], p1: [164.7, 78], half: 3.5, centre: 'dashed', lanes: [], cw0: true, cw1: true },                     // east road
+  { p0: [-139.6, -58], p1: [-174.3, 44], half: 11.5, centre: 'double', lanes: [3.83, 7.66], cw0: true, cw1: true },        // west road
+  { p0: [-193.4, 86], p1: [-238.3, 220], half: 9.5, centre: 'double', lanes: [3.17, 6.33], cw0: true, cw1: false },
+  { p0: [-160, -89.5], p1: [-245, -112.6], half: 11.5, centre: 'double', lanes: [3.83, 7.66], cw0: true, cw1: true },      // road WNW of the NW junction
+  { p0: [-258, -119], p1: [-300, -130.5], half: 11.5, centre: 'double', lanes: [3.83, 7.66], cw0: true, cw1: false },
+  { p0: [-300, 47.9], p1: [-208, 57.6], half: 15.25, centre: 'double', lanes: [3.81, 7.62, 11.43], cw0: false, cw1: true }, // south road
+  { p0: [-156, 63.1], p1: [148, 95.3], half: 15.25, centre: 'double', lanes: [3.81, 7.62, 11.43], cw0: true, cw1: true },
+  { p0: [184, 99.15], p1: [295, 110.9], half: 15.25, centre: 'double', lanes: [3.81, 7.62, 11.43], cw0: true, cw1: false },
+];
+const streetGroup = new THREE.Group(); streetGroup.visible = false; scene.add(streetGroup);
+const MARK_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+function roadHeightSampler(road) { // 1 m height raster of the road surface
+  const X0 = -270, Z0 = -190, W = 540, H = 380, hg = new Float32Array(W * H).fill(NaN);
+  road.updateMatrixWorld(true);
+  const e = road.matrixWorld.elements, p = road.geometry.attributes.position, ix = road.geometry.index?.array, cnt = ix ? ix.length : p.count;
+  const T = i => [e[0] * p.getX(i) + e[4] * p.getY(i) + e[8] * p.getZ(i) + e[12], e[2] * p.getX(i) + e[6] * p.getY(i) + e[10] * p.getZ(i) + e[14], e[1] * p.getX(i) + e[5] * p.getY(i) + e[9] * p.getZ(i) + e[13]];
+  for (let t = 0; t < cnt; t += 3) {
+    const a = T(ix ? ix[t] : t), b = T(ix ? ix[t + 1] : t + 1), c = T(ix ? ix[t + 2] : t + 2);
+    const den = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]); if (Math.abs(den) < 1e-9) continue;
+    const gx0 = Math.max(0, Math.floor(Math.min(a[0], b[0], c[0]) - X0)), gx1 = Math.min(W - 1, Math.ceil(Math.max(a[0], b[0], c[0]) - X0));
+    const gz0 = Math.max(0, Math.floor(Math.min(a[1], b[1], c[1]) - Z0)), gz1 = Math.min(H - 1, Math.ceil(Math.max(a[1], b[1], c[1]) - Z0));
+    for (let gx = gx0; gx <= gx1; gx++) for (let gz = gz0; gz <= gz1; gz++) {
+      const px = X0 + gx + 0.5, pz = Z0 + gz + 0.5;
+      const l1 = ((b[1] - c[1]) * (px - c[0]) + (c[0] - b[0]) * (pz - c[1])) / den, l2 = ((c[1] - a[1]) * (px - c[0]) + (a[0] - c[0]) * (pz - c[1])) / den;
+      if (l1 >= -0.02 && l2 >= -0.02 && l1 + l2 <= 1.02) hg[gz * W + gx] = l1 * a[2] + l2 * b[2] + (1 - l1 - l2) * c[2];
+    }
+  }
+  return (x, z) => { const v = hg[Math.floor(z - Z0) * W + Math.floor(x - X0)]; return Number.isFinite(v) ? v : 0.4; };
+}
+function buildStreets(road, occupied) {
+  // Markings after GB 5768.3 (urban roads): double yellow solid centre line on multi-lane roads, single yellow
+  // dashed (4 m / 6 m) on two-lane roads; white lane lines dashed (6 m / 9 m), solid for the last 30 m before a
+  // stop line; solid white edge lines; stop line 0.4 m; zebra 0.45 m stripes / 0.6 m gaps, 4 m long, 1.5 m beyond
+  // the stop line. Crosswalks sit where the kerbs on both sides are still straight and never leave the carriageway.
+  const yAt = roadHeightSampler(road);
+  const WHITE = [0.93, 0.93, 0.9], YELLOW = [0.98, 0.75, 0.15];
+  const mP = [], mC = [];
+  const parts = [];
+  for (const r of STREET_RUNS) {
+    const dx = r.p1[0] - r.p0[0], dz = r.p1[1] - r.p0[1], L = Math.hypot(dx, dz), t = [dx / L, dz / L], n = [-t[1], t[0]]; // n = right of +t
+    const at = (s, o) => [r.p0[0] + t[0] * s + n[0] * o, r.p0[1] + t[1] * s + n[1] * o];
+    const onRoad = (s, o) => !occupied(...at(s, o));
+    // a painted rectangle s0..s1 along, o0..o1 across, split every 4 m so it hugs the road surface
+    const quad = (s0, s1, o0, o1, col) => {
+      for (let a = s0; a < s1 - 1e-3; a += 4) {
+        const b = Math.min(s1, a + 4), q = [at(a, o0), at(b, o0), at(b, o1), at(a, o1)].map(([x, z]) => [x, yAt(x, z) + 0.06, z]);
+        for (const k of [0, 1, 2, 0, 2, 3]) { mP.push(...q[k]); mC.push(...col); }
+      }
+    };
+    // junction mouth at each end: walking in from the junction, the first place both kerbs are built up
+    // (so a driveway or side lane further along does not count)
+    const kerb = r.half + 1.8, mouth = end => {
+      const dir = end ? -1 : 1, from = end ? L + 12 : -12;
+      let hit = 0;
+      for (let s = from; Math.abs(s - from) < 70; s += dir * 0.5) {
+        hit = !onRoad(s, -kerb) && !onRoad(s, kerb) ? hit + 1 : 0;
+        if (hit >= 4) return s - dir * 1.5;
+      }
+      return end ? L : 0;
+    };
+    const ZW = 4, GAP = 1.5; // zebra length along the road, stop line distance behind it
+    const cw = [r.cw0, r.cw1];
+    const m0 = cw[0] ? mouth(0) : 0, m1 = cw[1] ? mouth(1) : L;
+    const z0 = m0 + 0.5, z1 = m1 - 0.5;                         // zebra outer edges (just inside the straight kerbs)
+    const sA = cw[0] ? z0 + ZW + GAP + 0.4 : 0, sB = cw[1] ? z1 - ZW - GAP - 0.4 : L; // lines run between the stop lines
+    const span = (s0, s1, o0, o1, col) => { if (s1 > s0) quad(s0, s1, o0, o1, col); };
+    const dashed = (o, w, col, on, gap, s0 = sA, s1 = sB) => { for (let s = s0; s < s1; s += on + gap) span(s, Math.min(s + on, s1), o - w / 2, o + w / 2, col); };
+    // centre line
+    if (r.centre === 'double') { span(sA, sB, -0.25, -0.1, YELLOW); span(sA, sB, 0.1, 0.25, YELLOW); }
+    else if (r.centre === 'dashed') { // two-lane road: dashed, solid on the junction approaches
+      const a0 = cw[0] ? Math.min(sA + 30, sB) : sA, b0 = cw[1] ? Math.max(sB - 30, a0) : sB;
+      span(sA, a0, -0.075, 0.075, YELLOW); dashed(0, 0.15, YELLOW, 4, 6, a0, b0); span(b0, sB, -0.075, 0.075, YELLOW);
+    }
+    // lane lines: the inbound side of each end turns solid for the last 30 m (guide lanes)
+    for (const o of r.lanes) for (const side of [-1, 1]) {
+      const inbEnd = side > 0 ? 1 : 0; // right of +t carries traffic toward p1
+      const a0 = inbEnd === 0 && cw[0] ? Math.min(sA + 30, sB) : sA, b0 = inbEnd === 1 && cw[1] ? Math.max(sB - 30, sA) : sB;
+      span(sA, a0, side * o - 0.075, side * o + 0.075, WHITE); dashed(side * o, 0.15, WHITE, 6, 9, a0, b0); span(b0, sB, side * o - 0.075, side * o + 0.075, WHITE);
+    }
+    span(sA, sB, -r.half + 0.3, -r.half + 0.45, WHITE); span(sA, sB, r.half - 0.45, r.half - 0.3, WHITE); // edge lines
+    for (const end of [0, 1]) {
+      if (!cw[end]) continue;
+      const zs = end ? z1 - ZW : z0, sStop = end ? sB : sA - 0.4, inb = end ? [0.3, r.half - 0.3] : [-r.half + 0.3, -0.3];
+      // zebra: stripes parallel to the traffic, only where the whole stripe is on the carriageway
+      for (let o = -r.half + 0.5; o + 0.45 <= r.half - 0.5; o += 1.05) {
+        const oc = o + 0.225;
+        if ([0, ZW / 2, ZW].every(d => onRoad(zs + d, oc))) span(zs, zs + ZW, o, o + 0.45, WHITE);
+      }
+      span(sStop, sStop + 0.4, inb[0], inb[1], WHITE); // stop line across the inbound lanes
+      if (r.sig === false) continue;
+      // signal: pole on the inbound kerb at the stop line, arm over the inbound lanes, head facing the approaching cars
+      const sgn = end ? 1 : -1, side = end ? 1 : -1, [px, pz] = at(sStop + 0.2, side * (r.half + 1.3)), arm = Math.min(r.half * 0.8, 7.5);
+      parts.push({ kind: 'signal', x: px, z: pz, y: yAt(...at(sStop, side * (r.half - 0.5))), ax: -n[0] * side, az: -n[1] * side, arm, fx: -t[0] * sgn, fz: -t[1] * sgn });
+    }
+    // street lamps on both kerbs every 30 m, kept off the crosswalks
+    for (let s = sA + 8; s < sB - 4; s += 30) for (const side of [-1, 1]) {
+      const [x, z] = at(s, side * (r.half + 1.0));
+      parts.push({ kind: 'lamp', x, z, y: yAt(...at(s, side * (r.half - 0.5))), ax: -n[0] * side, az: -n[1] * side });
+    }
+  }
+  const mg = new THREE.BufferGeometry();
+  mg.setAttribute('position', new THREE.Float32BufferAttribute(mP, 3));
+  mg.setAttribute('color', new THREE.Float32BufferAttribute(mC, 3));
+  mg.computeVertexNormals();
+  const marks = new THREE.Mesh(mg, MARK_MAT); marks.receiveShadow = true; marks.renderOrder = 2; streetGroup.add(marks);
+  // poles, arms, heads: boxes / cylinders in each part's own frame (u = arm direction, f = facing), merged into one mesh
+  const geos = [], M = new THREE.Matrix4(), up = new THREE.Vector3(0, 1, 0);
+  const piece = (g, col, part, lx, ly, lz) => {
+    const u = new THREE.Vector3(part.ax, 0, part.az).normalize(), w = new THREE.Vector3().crossVectors(u, up);
+    M.makeBasis(u, up, w).setPosition(part.x + u.x * lx + w.x * lz, part.y + ly, part.z + u.z * lx + w.z * lz);
+    g.applyMatrix4(M);
+    const c = new THREE.Color(col), arr = new Float32Array(g.attributes.position.count * 3);
+    for (let i = 0; i < arr.length; i += 3) { arr[i] = c.r; arr[i + 1] = c.g; arr[i + 2] = c.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(arr, 3)); g.deleteAttribute('uv'); geos.push(g.index ? g.toNonIndexed() : g);
+  };
+  const POLE = 0x5b6168, HEAD = 0x1d2023;
+  for (const pt of parts) {
+    if (pt.kind === 'lamp') {
+      piece(new THREE.CylinderGeometry(0.09, 0.13, 9, 8), POLE, pt, 0, 4.5, 0);
+      piece(new THREE.BoxGeometry(2.2, 0.1, 0.1), POLE, pt, 1.1, 8.9, 0);
+      piece(new THREE.BoxGeometry(0.8, 0.16, 0.32), 0xd9d6cc, pt, 2.2, 8.85, 0);
+    } else {
+      piece(new THREE.CylinderGeometry(0.12, 0.16, 6.6, 10), POLE, pt, 0, 3.3, 0);
+      piece(new THREE.BoxGeometry(pt.arm, 0.16, 0.16), POLE, pt, pt.arm / 2, 6.3, 0);
+      // the head hangs off the arm's end; its lamps face the cars (+f), which is +/- w in the arm frame
+      const fw = Math.sign(new THREE.Vector3().crossVectors(new THREE.Vector3(pt.ax, 0, pt.az), up).dot(new THREE.Vector3(pt.fx, 0, pt.fz))) || 1;
+      piece(new THREE.BoxGeometry(1.15, 0.42, 0.34), HEAD, pt, pt.arm - 0.8, 5.95, 0);
+      [0xff3b30, 0xffb000, 0x2bd96b].forEach((c, i) => piece(new THREE.BoxGeometry(0.26, 0.26, 0.06), c, pt, pt.arm - 1.17 + i * 0.37, 5.95, fw * 0.19));
+      piece(new THREE.BoxGeometry(0.3, 0.3, 0.3), HEAD, pt, 0, 2.7, fw * 0.25); // pedestrian signal on the pole
+    }
+  }
+  const furn = new THREE.Mesh(mergeGeometries(geos), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.35 }));
+  furn.castShadow = true; furn.receiveShadow = true; streetGroup.add(furn);
+}
 // ---------- SOHO pastel glass: cut along the facade's own mullions / transoms / floor slabs, one colour per pane ----------
 const PASTELS = [[0.28, [0.96, 0.965, 0.955]], [0.45, [0.94, 0.62, 0.68]], [0.62, [0.55, 0.74, 0.90]],
   [0.78, [0.70, 0.85, 0.55]], [0.90, [0.96, 0.86, 0.50]], [1.01, [0.78, 0.70, 0.90]]];
@@ -569,7 +712,10 @@ loader.load('assets/models/meiyuan.glb', gltf => {
     }
   }
   addTrussReveal(EDGE_RED); // the truss's red linework grows with it
-  buildOuterCity(occupancyTest(occMeshes));
+  const occupied = occupancyTest(occMeshes);
+  buildOuterCity(occupied);
+  { const road = groups.ground?.children.find(o => o.isMesh && o.userData.key === 'ctx_road');
+    if (road) try { buildStreets(road, occupied); } catch (err) { console.warn('streets', err); } }
   // every building outside the site: 50 % see-through
   groups.context?.children.forEach(o => { if (o.isMesh && o.userData.key === 'ctx_city') ghost(o); });
   if (groups.outer) ghost(groups.outer.children[0]);
@@ -917,8 +1063,8 @@ AXES.forEach(m => { m.renderOrder = 30; axisGroup.add(m); });
 // circulation: drawn over the plan (no depth test), each family revealed in turn, then running
 const flowGroup = new THREE.Group(); flowGroup.visible = false; scene.add(flowGroup);
 // vehicle loop on the road centrelines, measured from the model's road / sidewalk meshes:
-// north z = -86, south z = 79 + 0.106 x, east x = 162 + 0.1 z, west x = -160 - 0.335 z (corners = their crossings)
-const CAR_LOOP = [[0, -86], [153.4, -86], [171.8, 97.2], [-180, 59.9], [-131.2, -86], [0, -86]];
+// north z = -85.75, south z = 79.65 + 0.106 x, east x = 156.5 + 0.105 z, west x = -159.05 - 0.335 z (corners = their crossings)
+const CAR_LOOP = [[0, -85.75], [147.5, -85.75], [165.9, 97.2], [-179.4, 60.6], [-130.3, -85.75], [0, -85.75]];
 const FLOWS = [
   { col: 0x7b8794, w: 3.2, opt: { dash: 6, speed: 1.4 }, head: 0, y: 2, paths: [
     rounded(CAR_LOOP, 14)] },
@@ -1176,6 +1322,8 @@ function applyState(Pn) {
   // realistic -> drawing palette while the design is taken apart, back to realistic for the close-up
   const dg = ramp(p, 0.30, 0.38) * (1 - ramp(p, 0.70, 0.77));
   DIAG.value = dg;
+  streetGroup.visible = dg < 0.5 && ctx > 0.98; // markings, signals, lamps: realistic look only
+  MARK_MAT.opacity = clamp01(1 - dg * 2);
   labelsEl.classList.toggle('drawing', dg > 0.5);
   EDGE_MAT.opacity = dg * 0.42; EDGE_RED.opacity = dg * 0.5; EDGE_GROUND.opacity = dg * 0.5;
   for (const l of edgeLines) l.visible = dg > 0.01;
@@ -1337,4 +1485,4 @@ function frame() {
 }
 readScroll(); current = target; resize(); frame();
 // debug hook: jump straight to a progress value without smoothing
-window.__meiyuan = { jump(p) { current = target = p; applyState(p); draw(); }, KEYS, camera, groups, roofKitStats, toP, timeline, CHAPTERS, STOPS };
+window.__meiyuan = { jump(p) { current = target = p; applyState(p); draw(); }, KEYS, camera, streetGroup, groups, roofKitStats, toP, timeline, CHAPTERS, STOPS };
