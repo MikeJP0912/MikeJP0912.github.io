@@ -1202,7 +1202,7 @@ function cameraAt(p) {
 // positions the next-scene arrow halts at
 const CHAPTERS = [
   { id: 'district', at: 0.29,  len: 0.10, stops: [0.55] },
-  { id: 'roofgen',  at: 0.54,  len: 0.15, stops: [0.30, 0.56, 0.90] },
+  { id: 'roofgen',  at: 0.54,  len: 0.15, stops: [0.29, 0.57, 0.90] }, // each stop: that step finished, its label still on
   { id: 'zoning',   at: 0.69,  len: 0.10, stops: [0.84] },
   { id: 'flow',     at: 0.975, len: 0.15, stops: [0.27, 0.45, 0.63, 0.86] },
 ];
@@ -1262,7 +1262,7 @@ function updateChapters(tl) {
   if (tl.ch === 'roofgen') {
     const t = tl.t;
     const collapse = ramp(t, 0.0, 0.1);
-    const axes = ramp(t, 0.1, 0.3), truss = ramp(t, 0.3, 0.56), roof = ramp(t, 0.56, 0.9);
+    const axes = ramp(t, 0.1, 0.27), truss = ramp(t, 0.33, 0.55), roof = ramp(t, 0.62, 0.88);
     TRUSS_R.value = truss > 0 ? 2 + truss * 150 : (1 - collapse) * 150 + 0.001;
     ROOF_GROW.value = roof > 0 ? roof : 1 - collapse;
     if (groups.canopy) groups.canopy.visible = roof > 0 || collapse < 1;
@@ -1271,7 +1271,7 @@ function updateChapters(tl) {
       m.material.uniforms.uReveal.value = ramp(axes, i * 0.25, i * 0.25 + 0.5);
       m.material.uniforms.uOpacity.value = (1 - ramp(t, 0.92, 1)) * 0.95;
     });
-    const step = t < 0.3 ? 0 : t < 0.56 ? 1 : 2;
+    const step = t < 0.31 ? 0 : t < 0.6 ? 1 : 2;
     chapEls.roofgen?.querySelectorAll('.d-steps li').forEach((li, i) => li.classList.toggle('on', i === step));
   } else {
     TRUSS_R.value = 1e5; ROOF_GROW.value = 1; axisGroup.visible = false;
