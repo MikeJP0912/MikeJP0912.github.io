@@ -1611,8 +1611,9 @@ function updateMap(P) {
   const ay = cy + (((y0 + y1) / 2 - MAP_H * sFit / 2 + MAP_AY * MAP_H * sFit) - cy) * z;
   mapPlane.style.transform = `translate(${(ax - MAP_AX * MAP_W * s).toFixed(1)}px, ${(ay - MAP_AY * MAP_H * s).toFixed(1)}px) scale(${s.toFixed(5)})`;
   // the full mapping is there from the start; only the landmark collage below it comes in on scroll
-  for (const k of ['grid', 'rings', 'axis', 'insets']) if (mapLayers[k]) mapLayers[k].style.opacity = '1';
-  if (mapLayers.collage) mapLayers.collage.style.opacity = ramp(P, 0.21, 0.25).toFixed(3);
+  // (map + grid + rings + axis + insets are pre-merged into one image, so only two layers are composited)
+  const cOp = ramp(P, 0.21, 0.25).toFixed(3);
+  if (mapLayers.collage && +mapLayers.collage.style.opacity !== +cOp)mapLayers.collage.style.opacity = cOp;
 }
 
 // ---------- scroll + render loop ----------
