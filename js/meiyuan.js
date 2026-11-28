@@ -427,7 +427,7 @@ const STREET_RUNS = [
   { p0: [-193.4, 86], p1: [-238.3, 220], half: 9.5, centre: 'double', lanes: [3.17, 6.33], cw0: true, cw1: false },
   { p0: [-160, -89.5], p1: [-245, -112.6], half: 11.5, centre: 'double', lanes: [3.83, 7.66], cw0: true, cw1: true },      // road WNW of the NW junction
   { p0: [-258, -119], p1: [-300, -130.5], half: 11.5, centre: 'double', lanes: [3.83, 7.66], cw0: true, cw1: false },
-  { p0: [-300, 47.9], p1: [-208, 57.6], half: 15.25, centre: 'double', lanes: [3.81, 7.62, 11.43], cw0: false, cw1: true }, // south road
+  { p0: [-300, 47.9], p1: [-208, 57.6], half: 15.25, centre: 'double', lanes: [3.81, 7.62, 11.43], cw0: false, cw1: true, zebra1: false, start1: 2 }, // south road, west of the SW junction (its crosswalk: FREE_CROSSWALKS[2])
   { p0: [-156, 63.1], p1: [148, 95.3], half: 15.25, centre: 'double', lanes: [3.81, 7.62, 11.43], cw0: true, cw1: true, zebra0: false, start0: 1 }, // its west crosswalk: FREE_CROSSWALKS[1]
   { p0: [184, 99.15], p1: [295, 110.9], half: 15.25, centre: 'double', lanes: [3.81, 7.62, 11.43], cw0: true, cw1: false },
 ];
@@ -435,6 +435,7 @@ const STREET_RUNS = [
 const FREE_CROSSWALKS = [
   { a: [-186, -71], b: [-121, -71] }, // across the NW junction throat, north of the island (instead of the west road's north end)
   { a: [-159, 46], b: [-183, 86] },   // SW junction: site corner -> the block corner across (instead of the south road's west end)
+  { a: [-196, 42], b: [-209, 75] },   // SW junction, west side: across the junction mouth (instead of the south road's west segment end)
 ];
 const streetGroup = new THREE.Group(); streetGroup.visible = false; scene.add(streetGroup);
 // entourage: Polyfork low-poly models (polyfork.dev, CC BY 4.0, credited in the footer); lives in streetGroup,
@@ -496,19 +497,22 @@ function buildStreets(road, occupied) {
     const cw = [r.cw0, r.cw1];
     const m0 = cw[0] ? mouth(0) : 0, m1 = cw[1] ? mouth(1) : L;
     const z0 = m0 + 0.5, z1 = m1 - 0.5;                         // zebra outer edges (just inside the straight kerbs)
-    let sA = cw[0] ? z0 + ZW + GAP + 0.4 : 0; const sB = cw[1] ? z1 - ZW - GAP - 0.4 : L; // lines run between the stop lines
-    // start0: the p0 end stops at a free crosswalk instead (it may sit at an angle): stop line parallel to it, GAP short
-    // of it; lo(o) = where that stop line's near edge crosses offset o; every line starts behind it
-    let lo = () => -Infinity;
-    const fc = r.start0 !== undefined && FREE_CROSSWALKS[r.start0];
-    if (fc) {
+    let sA = cw[0] ? z0 + ZW + GAP + 0.4 : 0, sB = cw[1] ? z1 - ZW - GAP - 0.4 : L; // lines run between the stop lines
+    // start0 / start1: that end stops at a free crosswalk instead (it may sit at an angle): stop line parallel to it,
+    // GAP short of it; lo(o) / hi(o) = where that stop line's edge nearest the crosswalk crosses offset o
+    let lo = () => -Infinity, hi = () => Infinity;
+    const fcs = [r.start0, r.start1].map(i => i !== undefined && FREE_CROSSWALKS[i]);
+    const stopAt = (fc, end) => {
       const cl = Math.hypot(fc.b[0] - fc.a[0], fc.b[1] - fc.a[1]), cu = [(fc.b[0] - fc.a[0]) / cl, (fc.b[1] - fc.a[1]) / cl];
-      let cv = [-cu[1], cu[0]]; if (cv[0] * t[0] + cv[1] * t[1] < 0) cv = [-cv[0], -cv[1]]; // normal pointing into this run
+      let cv = [-cu[1], cu[0]]; if ((cv[0] * t[0] + cv[1] * t[1] < 0) !== !!end) cv = [-cv[0], -cv[1]]; // normal pointing into this run
       const c = [fc.a[0] + cv[0] * (2 + GAP), fc.a[1] + cv[1] * (2 + GAP)], tv = t[0] * cv[0] + t[1] * cv[1];
-      lo = o => ((c[0] - r.p0[0] - n[0] * o) * cv[0] + (c[1] - r.p0[1] - n[1] * o) * cv[1]) / tv;
-      sA = Math.min(lo(-r.half), lo(r.half)) + 0.4;
-    }
-    const span = (s0, s1, o0, o1, col) => { s0 = Math.max(s0, lo((o0 + o1) / 2) + 0.4); if (s1 > s0) quad(s0, s1, o0, o1, col); };
+      return o => ((c[0] - r.p0[0] - n[0] * o) * cv[0] + (c[1] - r.p0[1] - n[1] * o) * cv[1]) / tv;
+    };
+    if (fcs[0]) { lo = stopAt(fcs[0], 0); sA = Math.min(lo(-r.half), lo(r.half)) + 0.4; }
+    if (fcs[1]) { hi = stopAt(fcs[1], 1); sB = Math.max(hi(-r.half), hi(r.half)) - 0.4; }
+    const span = (s0, s1, o0, o1, col) => {
+      s0 = Math.max(s0, lo((o0 + o1) / 2) + 0.4); s1 = Math.min(s1, hi((o0 + o1) / 2) - 0.4); if (s1 > s0) quad(s0, s1, o0, o1, col);
+    };
     const dashed = (o, w, col, on, gap, s0 = sA, s1 = sB) => { for (let s = s0; s < s1; s += on + gap) span(s, Math.min(s + on, s1), o - w / 2, o + w / 2, col); };
     // centre line
     if (r.centre === 'double') { span(sA, sB, -0.25, -0.1, YELLOW); span(sA, sB, 0.1, 0.25, YELLOW); }
@@ -531,17 +535,17 @@ function buildStreets(road, occupied) {
         const oc = o + 0.225;
         if ([0, ZW / 2, ZW].every(d => onRoad(zs + d, oc))) span(zs, zs + ZW, o, o + 0.45, WHITE);
       }
-      const angled = end === 0 && fc;
+      const angled = !!fcs[end], edge = end ? o => hi(o) - 0.4 : lo; // near (run-side) edge of the angled stop line
       if (angled) { // stop line parallel to the free crosswalk
-        const q = [[lo(inb[0]), inb[0]], [lo(inb[0]) + 0.4, inb[0]], [lo(inb[1]) + 0.4, inb[1]], [lo(inb[1]), inb[1]]]
+        const q = [[edge(inb[0]), inb[0]], [edge(inb[0]) + 0.4, inb[0]], [edge(inb[1]) + 0.4, inb[1]], [edge(inb[1]), inb[1]]]
           .map(([ss, o]) => { const [x, z] = at(ss, o); return [x, yAt(x, z) + 0.06, z]; });
         for (const k of [0, 1, 2, 0, 2, 3]) { mP.push(...q[k]); mC.push(...WHITE); }
       } else span(sStop, sStop + 0.4, inb[0], inb[1], WHITE); // stop line across the inbound lanes
       if (r.sig === false) continue;
       // signal: pole on the inbound kerb at the stop line, arm over the inbound lanes, head facing the approaching cars
-      const side = end ? 1 : -1, sP = angled ? lo(side * (r.half + 1.3)) : sStop;
+      const side = end ? 1 : -1, sP = angled ? edge(side * (r.half + 1.3)) : sStop;
       const sgn = end ? 1 : -1, [px, pz] = at(sP + 0.2, side * (r.half + 1.3)), arm = Math.min(r.half * 0.8, 7.5);
-      parts.push({ kind: 'signal', x: px, z: pz, y: yAt(...at(angled ? lo(side * (r.half - 0.5)) : sStop, side * (r.half - 0.5))), ax: -n[0] * side, az: -n[1] * side, arm, fx: -t[0] * sgn, fz: -t[1] * sgn });
+      parts.push({ kind: 'signal', x: px, z: pz, y: yAt(...at(angled ? edge(side * (r.half - 0.5)) : sStop, side * (r.half - 0.5))), ax: -n[0] * side, az: -n[1] * side, arm, fx: -t[0] * sgn, fz: -t[1] * sgn });
     }
     // street lamps on both kerbs every 30 m, kept off the crosswalks
     for (let s = sA + 8; s < sB - 4; s += 30) for (const side of [-1, 1]) {
@@ -572,7 +576,7 @@ function buildStreets(road, occupied) {
       const bounds = [0, ...r.lanes, r.half - 0.3];
       for (let k = 0; k + 1 < bounds.length; k++) for (const side of [-1, 1]) {
         const o = side * (bounds[k] + bounds[k + 1]) / 2;
-        for (let s = Math.max(sA, lo(o) + 0.4) + 4 + entRand() * 20; s < sB - 4; s += 10 + entRand() * 45) {
+        for (let s = Math.max(sA, lo(o) + 0.4) + 4 + entRand() * 20; s < Math.min(sB, hi(o) - 0.4) - 4; s += 10 + entRand() * 45) {
           const [x, z] = at(s, o);
           if (onRoad(s, o)) CAR_SLOTS.push({ x, z, y: yAt(x, z), hx: t[0] * side, hz: t[1] * side, wide: r.lanes.length > 0 });
         }
