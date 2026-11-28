@@ -141,11 +141,12 @@ html[lang="zh"] .chap h3 { letter-spacing: 0; }
 .u-progs img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
 .u-progs figcaption { border: 0; padding: 0; font-size: 10.5px; line-height: 1.2; }
 /* portfolio drawings after the 3D story */
-.drawings { max-width: 1600px; margin: 0 auto; padding: 14vh clamp(16px, 4vw, 64px) 0; display: grid; gap: 10vh; }
-.dw { margin: 0; }
-.dw img { display: block; width: 100%; height: auto; }
-.dw figcaption { display: flex; gap: 12px; align-items: baseline; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 14px; color: #3b3b3e; }
-.dw figcaption b { font-size: 11px; font-weight: 600; letter-spacing: .08em; color: #ef3e6b; }
+/* portfolio drawings at the end of the story (meiyuan.js places each one exactly where the 3D view lines up with it) */
+.dwings { position: absolute; inset: 0; background: var(--bg); opacity: 0; visibility: hidden; pointer-events: none; }
+.dwings figure { position: absolute; left: 0; top: 0; margin: 0; display: none; }
+.dwings img { display: block; width: 100%; height: auto; }
+.dwings figcaption { display: flex; gap: 12px; align-items: baseline; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 14px; color: #3b3b3e; }
+.dwings figcaption b { font-size: 11px; font-weight: 600; letter-spacing: .08em; color: #ef3e6b; }
 /* wide screens (class set by meiyuan.js): one page — left column: caption, then the six themes 2 x 3 below it;
    right: the map + collage at full height (meiyuan.js fits it right of the column and sets the sheet's top under the caption) */
 .map-wide { --lp: clamp(24px, 3vw, 56px); --lw: clamp(320px, 26vw, 520px); }
@@ -250,8 +251,7 @@ html[lang="zh"] .cap-title h2 { letter-spacing: 0; }
   .u-progs { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding-top: 4px; }
   .u-progs figcaption { font-size: 9.5px; }
   .u-grid figcaption { font-size: 10.5px; padding-top: 3px; }
-  .drawings { gap: 7vh; padding-top: 8vh; }
-  .dw figcaption { font-size: 13px; }
+  .dwings figcaption { font-size: 12.5px; }
   .triad li { grid-template-columns: 44px 1fr; column-gap: 10px; }
   .triad .tri-ico { width: 44px; height: 28px; }
   .chap { left: 16px; right: 16px; top: auto; bottom: 20px; width: auto; padding: 14px 16px; }

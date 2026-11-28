@@ -1364,8 +1364,9 @@ function fitDist(yaw, pitch, tgt, MX, k0) {
 const OPEN_END = 0.14, ROT_END = 0.12;
 let openRate = 20; // d ln(scale) / dP with which the opening zoom arrives at OPEN_END; the map zoom continues at it
 const yp = d => { const v = v3(d).normalize(); return [Math.atan2(v.x, v.z), Math.asin(v.y)]; };
-function cameraAt(p) {
-  const k0 = Math.tan(THREE.MathUtils.degToRad(baseFov / 2)), k1 = Math.tan(THREE.MathUtils.degToRad(0.3));
+// the base timeline's view at p: { yaw, pitch, dist (framing at the base fov), tgt }
+function viewAt(p) {
+  const k0 = Math.tan(THREE.MathUtils.degToRad(baseFov / 2));
   let yaw, pitch, dist, tgt;
   if (p < OPEN_END) {
     // opening -> plan -> map as ONE move: rotation eases into north-up by ROT_END while the zoom-out keeps going
@@ -1397,6 +1398,12 @@ function cameraAt(p) {
     const ox = (A.ox || 0) + ((B.ox || 0) - (A.ox || 0)) * t;
     if (ox) tgt.add(new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)).multiplyScalar(ox * dist * k0 * camera.aspect));
   }
+  return { yaw, pitch, dist, tgt };
+}
+const cameraAt = p => placeCamera(viewAt(p));
+// cut: how far in front of the target (toward the camera) the view starts; back: how far behind it it ends
+function placeCamera({ yaw, pitch, dist, tgt, cut = dist + 400, back = 9000 - dist }) {
+  const k0 = Math.tan(THREE.MathUtils.degToRad(baseFov / 2)), k1 = Math.tan(THREE.MathUtils.degToRad(0.3));
   const dir = new THREE.Vector3(Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch), Math.cos(pitch) * Math.cos(yaw));
   frameHalfH = dist * k0;
   // plan views: dolly-zoom to a near-orthographic view (fov -> 0.6 deg, camera pulls back, framing kept)
@@ -1406,8 +1413,8 @@ function cameraAt(p) {
   const extra = dist * k0 / k - dist;
   dist += extra;
   camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(k));
-  camera.near = o > 0 ? Math.max(5, extra - 400) : 5;
-  camera.far = 9000 + extra;
+  camera.near = Math.max(5, dist - cut);
+  camera.far = dist + back;
   camera.updateProjectionMatrix();
   scene.fog.near = 850 + extra + o * dist; scene.fog.far = 3700 + extra + o * dist; // no haze in plan views
   camera.position.copy(tgt).addScaledVector(dir, dist);
@@ -1424,6 +1431,7 @@ const CHAPTERS = [
   { id: 'roofgen',  at: 0.54,  len: 0.15, stops: [0.29, 0.57, 0.90] }, // each stop: that step finished, its label still on
   { id: 'zoning',   at: 0.69,  len: 0.10, stops: [0.84] },
   { id: 'flow',     at: 0.975, len: 0.15, stops: [0.27, 0.45, 0.63, 0.86] },
+  { id: 'drawings', at: 1,     len: 0.45, stops: [0.26, 0.593, 0.95] }, // the story's tail: three portfolio drawings, one per third
 ];
 const TOTAL = 1 + CHAPTERS.reduce((s, c) => s + c.len, 0);
 section.style.setProperty('--story-length', Math.round(1400 * TOTAL) + 'vh');
@@ -1432,7 +1440,7 @@ function timeline(P) {
   let T = P * TOTAL;
   for (const c of CHAPTERS) {
     if (T < c.at) break;
-    if (T < c.at + c.len) return { u: c.at, ch: c.id, t: (T - c.at) / c.len };
+    if (T < c.at + c.len || c.at >= 1) return { u: c.at, ch: c.id, t: Math.min(1, (T - c.at) / c.len) }; // a tail chapter holds its end
     T -= c.len;
   }
   return { u: Math.min(1, T), ch: null, t: 0 };
@@ -1494,6 +1502,76 @@ function updatePeople(tl) {
     el.style.transform = v < 1 ? `translateY(${((1 - v) * 10).toFixed(1)}px)` : 'none';
   });
 }
+// ---------- portfolio drawings (the story's tail): turn + zoom onto each drawing's own view, then it fades in ----------
+// The drawings are parallel projections; each view was solved from roof corners matched between the model and the
+// drawing (2-6 px rms): yaw / pitch as in viewAt, s = drawing px per metre, (ox, oy) = drawing px of the world origin.
+// lift: groups raised while that drawing is shown (the axonometric draws the roof and truss lifted off)
+const DRAWINGS = [
+  { W: 3000, H: 1725, yaw: 180, pitch: 51, s: 6.5788, ox: 1555.68, oy: 805.6 },                                       // axonometric plan (from the north)
+  { W: 3000, H: 1193, yaw: -42.9, pitch: 45.7, s: 4.2898, ox: 1438.45, oy: 775.64, lift: { truss: 40, canopy: 118 } }, // axonometric
+  // elevation from the north: level (the far ground stays a line), the city in front and the far filler blocks cut away
+  { W: 3200, H: 950, yaw: 180, pitch: 0.1, s: 9.71, ox: 1668.1, oy: 863.6, cut: 100, back: 450 },
+];
+const dwEl = document.getElementById('meiyuanDrawings');
+const dwFigs = dwEl ? [...dwEl.querySelectorAll('figure')] : [];
+const DW_MOVE = 0.45, DW_IN = 0.6, DW_OUT = 0.92; // within each third: camera move, drawing fades in, holds, fades out
+let dwCover = false;
+// where drawing d sits on screen: as large as fits between the top bar, the side arrows and its caption
+function dwRect(d, w, h) {
+  const x0 = w < 720 ? 12 : 40, x1 = w - (w < 720 ? 12 : 72), y0 = w < 720 ? 64 : 70, y1 = h - (w < 720 ? 70 : 64);
+  const S = Math.min((x1 - x0) / d.W, (y1 - y0) / d.H);
+  return { S, x: (x0 + x1 - d.W * S) / 2, y: (y0 + y1 - d.H * S) / 2 };
+}
+// the camera that shows the model exactly as drawing d sits in dwRect
+function dwView(d) {
+  const w = canvas.clientWidth, h = canvas.clientHeight, { S, x, y } = dwRect(d, w, h);
+  const F = S * d.s, sx = x + S * d.ox, sy = y + S * d.oy; // screen px per metre, screen position of the world origin
+  const yaw = THREE.MathUtils.degToRad(d.yaw), pitch = THREE.MathUtils.degToRad(d.pitch);
+  const fwd = new THREE.Vector3(-Math.cos(pitch) * Math.sin(yaw), -Math.sin(pitch), -Math.cos(pitch) * Math.cos(yaw));
+  const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw))).normalize();
+  const up = new THREE.Vector3().crossVectors(right, fwd);
+  const tgt = right.multiplyScalar((w / 2 - sx) / F).add(up.multiplyScalar((sy - h / 2) / F));
+  const dist = h / (2 * F) / Math.tan(THREE.MathUtils.degToRad(baseFov / 2));
+  return { yaw, pitch, dist, tgt, cut: d.cut ?? dist + 400, back: d.back ?? 9000 - dist };
+}
+function mixView(a, b, m) {
+  let dy = b.yaw - a.yaw; dy -= Math.round(dy / (2 * Math.PI)) * 2 * Math.PI;
+  const ca = a.cut ?? a.dist + 400, cb = b.cut ?? b.dist + 400, ba = a.back ?? 9000 - a.dist, bb = b.back ?? 9000 - b.dist;
+  return { yaw: a.yaw + dy * m, pitch: a.pitch + (b.pitch - a.pitch) * m,
+    dist: Math.exp(Math.log(a.dist) + (Math.log(b.dist) - Math.log(a.dist)) * m), tgt: a.tgt.clone().lerp(b.tgt, m),
+    cut: ca + (cb - ca) * m, back: Math.exp(Math.log(ba) + (Math.log(bb) - Math.log(ba)) * m) };
+}
+const dwPart = t => { const x = Math.min(DRAWINGS.length - 1e-6, t * DRAWINGS.length), i = Math.floor(x); return [i, x - i]; };
+const dwCamera = t => {
+  const [i, s] = dwPart(t);
+  return mixView(i ? dwView(DRAWINGS[i - 1]) : viewAt(1), dwView(DRAWINGS[i]), ease(clamp01(s / DW_MOVE)));
+};
+// how far each group is raised: up on the way into a drawing that lifts it, down on the way out of it
+function dwLift(t) {
+  const [i, s] = dwPart(t), m = ramp(s, 0, DW_MOVE), out = {};
+  for (const [g, v] of Object.entries(DRAWINGS[i].lift || {})) out[g] = v * m;
+  if (i) for (const [g, v] of Object.entries(DRAWINGS[i - 1].lift || {})) out[g] = (out[g] || 0) + v * (1 - m);
+  return out;
+}
+function updateDrawings(tl) {
+  if (!dwEl) return;
+  let o = 0, i = -1;
+  if (tl.ch === 'drawings') {
+    const [k, s] = dwPart(tl.t); i = k;
+    o = ramp(s, DW_MOVE, DW_IN) * (k < DRAWINGS.length - 1 ? 1 - ramp(s, DW_OUT, 1) : 1);
+  }
+  dwEl.style.opacity = o.toFixed(3);
+  dwEl.style.visibility = o > 0.001 ? 'visible' : 'hidden';
+  dwCover = o > 0.999;
+  dwFigs.forEach((f, k) => {
+    const on = k === i && o > 0.001;
+    if (on !== (f.style.display === 'block')) f.style.display = on ? 'block' : '';
+    if (!on) return;
+    const { S, x, y } = dwRect(DRAWINGS[k], canvas.clientWidth, canvas.clientHeight);
+    f.style.width = (DRAWINGS[k].W * S).toFixed(1) + 'px';
+    f.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+  });
+}
 function showChap(id, on) {
   const el = chapEls[id]; if (!el) return;
   el.style.opacity = on.toFixed(3);
@@ -1544,7 +1622,8 @@ function updateChapters(tl) {
       keys[i]?.classList.toggle('on', r > 0.3);
     });
   }
-  return { district: chapterIn(tl, 'district'), flow: f, any: Math.max(chapterIn(tl, 'district'), g, z, f) };
+  const dw = tl.ch === 'drawings' ? ramp(tl.t, 0, 0.04) : 0; // masterplan caption and tags leave as the camera starts turning
+  return { district: chapterIn(tl, 'district'), flow: f, any: Math.max(chapterIn(tl, 'district'), g, z, f, dw) };
 }
 
 // ---------- animation state from progress ----------
@@ -1556,10 +1635,11 @@ function applyState(Pn) {
   const seat = tl.ch === 'roofgen' ? ramp(tl.t, 0, 0.1) * (1 - ramp(tl.t, 0.92, 1)) : 0;
   const lift = ramp(p, 0.30, 0.42) * (1 - ramp(p, 0.69, 0.79)) * (1 - seat);
   const spread = ramp(p, 0.46, 0.56) * (1 - ramp(p, 0.68, 0.77));
+  const dl = tl.ch === 'drawings' ? dwLift(tl.t) : null;
   for (const [g, grp] of Object.entries(groups)) {
     const ex = EXPLODE_Y[g] || 0, li = LIFT[g] || 0;
     // lift first (roof + truss), then every layer settles at its exploded height
-    grp.position.set(0, li * lift * (1 - spread) + ex * spread, 0);
+    grp.position.set(0, dl ? dl[g] || 0 : li * lift * (1 - spread) + ex * spread, 0);
   }
   // surrounding city sinks into the ground while the design is exploded (no transparency artefacts)
   const ctx = 1 - ramp(p, 0.44, 0.52) * (1 - ramp(p, 0.70, 0.78));
@@ -1582,8 +1662,9 @@ function applyState(Pn) {
   scene.environmentIntensity = 0.75 * (1 - 0.85 * dg);
   fill.intensity = 1.5 * dg;
   sun.shadow.intensity = 1 - 0.45 * dg;
-  cameraAt(P);
+  if (tl.ch === 'drawings') placeCamera(dwCamera(tl.t)); else cameraAt(P);
   updateMap(P);
+  updateDrawings(tl);
   const chv = updateChapters(tl);
 
   // labels: during spread, and in the final plan view (not over the circulation diagram)
@@ -1700,7 +1781,7 @@ function resize() {
   needsRender = true;
 }
 function draw() {
-  if (mapCover) return; // the location map fully covers the 3D view
+  if (mapCover || dwCover) return; // the location map / a drawing fully covers the 3D view
   if (composer) composer.render(); else renderer.render(scene, camera);
 }
 window.addEventListener('scroll', () => { readScroll(); needsRender = true; }, { passive: true });
