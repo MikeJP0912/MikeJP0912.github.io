@@ -428,12 +428,13 @@ const STREET_RUNS = [
   { p0: [-160, -89.5], p1: [-245, -112.6], half: 11.5, centre: 'double', lanes: [3.83, 7.66], cw0: true, cw1: true },      // road WNW of the NW junction
   { p0: [-258, -119], p1: [-300, -130.5], half: 11.5, centre: 'double', lanes: [3.83, 7.66], cw0: true, cw1: false },
   { p0: [-300, 47.9], p1: [-208, 57.6], half: 15.25, centre: 'double', lanes: [3.81, 7.62, 11.43], cw0: false, cw1: true }, // south road
-  { p0: [-156, 63.1], p1: [148, 95.3], half: 15.25, centre: 'double', lanes: [3.81, 7.62, 11.43], cw0: true, cw1: true },
+  { p0: [-156, 63.1], p1: [148, 95.3], half: 15.25, centre: 'double', lanes: [3.81, 7.62, 11.43], cw0: true, cw1: true, zebra0: false, start0: 1 }, // its west crosswalk: FREE_CROSSWALKS[1]
   { p0: [184, 99.15], p1: [295, 110.9], half: 15.25, centre: 'double', lanes: [3.81, 7.62, 11.43], cw0: true, cw1: false },
 ];
 // crosswalks not tied to a run end: a (kerb) -> b (kerb) along the walking line; stripes only where the road is
 const FREE_CROSSWALKS = [
   { a: [-186, -71], b: [-121, -71] }, // across the NW junction throat, north of the island (instead of the west road's north end)
+  { a: [-159, 46], b: [-183, 86] },   // SW junction: site corner -> the block corner across (instead of the south road's west end)
 ];
 const streetGroup = new THREE.Group(); streetGroup.visible = false; scene.add(streetGroup);
 // entourage: Polyfork low-poly models (polyfork.dev, CC BY 4.0, credited in the footer); lives in streetGroup,
