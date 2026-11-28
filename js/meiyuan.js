@@ -431,7 +431,7 @@ const STREET_RUNS = [
 const streetGroup = new THREE.Group(); streetGroup.visible = false; scene.add(streetGroup);
 // entourage: Polyfork low-poly models (polyfork.dev, CC BY 4.0, credited in the footer); lives in streetGroup,
 // so it shows in the realistic look only
-const CAR_SLOTS = [];
+const CAR_SLOTS = [], FURN_SLOTS = [];
 let entSeed = 7; const entRand = () => ((entSeed = (entSeed * 16807) % 2147483647) / 2147483647);
 const MARK_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, transparent: true, depthWrite: false, side: THREE.DoubleSide,
   polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
@@ -523,6 +523,25 @@ function buildStreets(road, occupied) {
       const [x, z] = at(s, side * (r.half + 1.0));
       parts.push({ kind: 'lamp', x, z, y: yAt(...at(s, side * (r.half - 0.5))), ax: -n[0] * side, az: -n[1] * side });
     }
+    // street furniture in the lamp line, one 30 m module per lamp (Polyfork): bench + bin and bike rack in turn,
+    // a hydrant every third module, one bus shelter per side of a main road; bollards at the crosswalk corners
+    if (r.sig !== false) {
+      const mods = Math.max(0, Math.ceil((sB - 4 - (sA + 8)) / 30)), mid = Math.floor(mods / 2);
+      for (let k = 0, s = sA + 8; s < sB - 4; s += 30, k++) for (const side of [-1, 1]) {
+        const out = [n[0] * side, n[1] * side];
+        const put = (kind, ds, off, f) => { if (s + ds > sB - 3) return; const [x, z] = at(s + ds, side * (r.half + off)); FURN_SLOTS.push({ kind, x, z, fx: f[0], fz: f[1] }); };
+        if (k % 2 === 0) { put('bench', 12, 1.0, out); put('bin', 14, 1.0, out); }
+        else { put('rack', 12, 1.0, out); for (const d of [-0.65, 0, 0.65]) put('bike', 12 + d, 1.0, out); }
+        if (k % 3 === 1) put('hydrant', 4, 1.0, out);
+        if (r.lanes.length && k === mid) put('shelter', 21, 2.2, [-out[0], -out[1]]);
+      }
+      for (const end of [0, 1]) if (cw[end]) {
+        const zs = end ? z1 - ZW : z0;
+        for (const side of [-1, 1]) for (const s of [zs - 1.2, zs + ZW + 1.2]) {
+          const [x, z] = at(s, side * (r.half + 0.6)); FURN_SLOTS.push({ kind: 'bollard', x, z, fx: t[0], fz: t[1] });
+        }
+      }
+    }
     // car slots (Polyfork entourage): one per lane every 10-55 m between the stop lines, heading with the traffic
     if (r.sig !== false) {
       const bounds = [0, ...r.lanes, r.half - 0.3];
@@ -573,8 +592,11 @@ function buildStreets(road, occupied) {
 const ENT_DIR = 'assets/models/entourage/';
 const ENT = {
   cars: ['town-car-56eeb6', 'compact-hatchback-386417', 'city-taxi-eefa91', 'family-crossover-suv-42027f'],
-  bus: 'city-bus-49fd97', bike: 'city-bicycle-5b67d1', bench: 'back-to-back-promenade-8c153b',
+  bus: 'city-bus-49fd97',
   people: ['traveller-92f20c', 'family-traveller-9af47e', 'schoolkid-da94c1'],
+  // street furniture, keyed by FURN_SLOTS kind (model front = +z)
+  furn: { bench: 'park-bench-dc8b62', bin: 'street-bin-770173', rack: 'bicycle-parking-rack-282058', bike: 'city-bicycle-5b67d1',
+    hydrant: 'fire-hydrant-b68b17', shelter: 'bus-shelter-f786b4', bollard: 'sidewalk-bollard-c2567e' },
 };
 // one static geometry (position, colour, flat normals) per asset; skinned meshes are baked in their current pose
 function bakeAsset(root) {
@@ -657,8 +679,9 @@ async function buildEntourage(occMeshes) {
     list.forEach((p, i) => { D.position.set(p.x, p.y, p.z); D.rotation.set(0, p.ry, 0); D.updateMatrix(); im.setMatrixAt(i, D.matrix); });
     im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); streetGroup.add(im);
   };
-  const [cars, bus, bike, bench, people] = await Promise.all([
-    Promise.all(ENT.cars.map(load)), load(ENT.bus), load(ENT.bike), load(ENT.bench), Promise.all(ENT.people.map(load))]);
+  const furnKinds = Object.keys(ENT.furn);
+  const [cars, bus, people, furn] = await Promise.all([
+    Promise.all(ENT.cars.map(load)), load(ENT.bus), Promise.all(ENT.people.map(load)), Promise.all(furnKinds.map(k => load(ENT.furn[k])))]);
   // cars and buses: model front is +z
   const carGeos = cars.map(g => bakeAsset(g.scene)), busGeo = bakeAsset(bus.scene), carLists = carGeos.map(() => []), busList = [];
   for (const s of CAR_SLOTS) {
@@ -688,15 +711,14 @@ async function buildEntourage(occMeshes) {
     }
   }
   poses.forEach((g, i) => place(g, peopleLists[i]));
-  // benches and bicycles (bikes parked in short rows)
-  const benchList = [], bikeList = [];
-  for (let i = 0; i < 26; i++) { const s = take(); if (s) benchList.push({ x: s[0], y: s[1], z: s[2], ry: Math.round(entRand() * 4) * Math.PI / 2 }); }
-  for (let i = 0; i < 6; i++) {
-    const s = take(); if (!s) continue;
-    const ry = Math.round(entRand() * 4) * Math.PI / 2, ax = Math.cos(ry), az = -Math.sin(ry);
-    for (let b = 0; b < 3 + Math.floor(entRand() * 3); b++) bikeList.push({ x: s[0] + ax * b * 0.8, y: s[1], z: s[2] + az * b * 0.8, ry });
+  // street furniture on its regular slots along the sidewalks, only where the slot is open sidewalk / paving
+  const furnLists = Object.fromEntries(furnKinds.map(k => [k, []]));
+  for (const f of FURN_SLOTS) {
+    const gx = Math.floor(f.x - RX0), gz = Math.floor(f.z - RZ0);
+    if (!free(gx, gz)) continue;
+    furnLists[f.kind].push({ x: f.x, y: ground[gz * RW + gx], z: f.z, ry: Math.atan2(f.fx, f.fz) });
   }
-  place(bakeAsset(bench.scene), benchList); place(bakeAsset(bike.scene), bikeList);
+  furnKinds.forEach((k, i) => place(bakeAsset(furn[i].scene), furnLists[k]));
   needsRender = true;
 }
 // ---------- SOHO pastel glass: cut along the facade's own mullions / transoms / floor slabs, one colour per pane ----------
