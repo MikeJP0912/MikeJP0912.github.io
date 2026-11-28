@@ -429,6 +429,10 @@ const STREET_RUNS = [
   { p0: [184, 99.15], p1: [295, 110.9], half: 15.25, centre: 'double', lanes: [3.81, 7.62, 11.43], cw0: true, cw1: false },
 ];
 const streetGroup = new THREE.Group(); streetGroup.visible = false; scene.add(streetGroup);
+// entourage: Polyfork low-poly models (polyfork.dev, CC BY 4.0, credited in the footer); lives in streetGroup,
+// so it shows in the realistic look only
+const CAR_SLOTS = [];
+let entSeed = 7; const entRand = () => ((entSeed = (entSeed * 16807) % 2147483647) / 2147483647);
 const MARK_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, transparent: true, depthWrite: false, side: THREE.DoubleSide,
   polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
 function roadHeightSampler(road) { // 1 m height raster of the road surface
@@ -519,6 +523,17 @@ function buildStreets(road, occupied) {
       const [x, z] = at(s, side * (r.half + 1.0));
       parts.push({ kind: 'lamp', x, z, y: yAt(...at(s, side * (r.half - 0.5))), ax: -n[0] * side, az: -n[1] * side });
     }
+    // car slots (Polyfork entourage): one per lane every 10-55 m between the stop lines, heading with the traffic
+    if (r.sig !== false) {
+      const bounds = [0, ...r.lanes, r.half - 0.3];
+      for (let k = 0; k + 1 < bounds.length; k++) for (const side of [-1, 1]) {
+        const o = side * (bounds[k] + bounds[k + 1]) / 2;
+        for (let s = sA + 4 + entRand() * 20; s < sB - 4; s += 10 + entRand() * 45) {
+          const [x, z] = at(s, o);
+          if (onRoad(s, o)) CAR_SLOTS.push({ x, z, y: yAt(x, z), hx: t[0] * side, hz: t[1] * side, wide: r.lanes.length > 0 });
+        }
+      }
+    }
   }
   const mg = new THREE.BufferGeometry();
   mg.setAttribute('position', new THREE.Float32BufferAttribute(mP, 3));
@@ -553,6 +568,136 @@ function buildStreets(road, occupied) {
   }
   const furn = new THREE.Mesh(mergeGeometries(geos), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.35 }));
   furn.castShadow = true; furn.receiveShadow = true; streetGroup.add(furn);
+}
+// ---------- entourage: Polyfork cars in the lanes; people, benches and bikes on open paving ----------
+const ENT_DIR = 'assets/models/entourage/';
+const ENT = {
+  cars: ['town-car-56eeb6', 'compact-hatchback-386417', 'city-taxi-eefa91', 'family-crossover-suv-42027f'],
+  bus: 'city-bus-49fd97', bike: 'city-bicycle-5b67d1', bench: 'back-to-back-promenade-8c153b',
+  people: ['traveller-92f20c', 'family-traveller-9af47e', 'schoolkid-da94c1'],
+};
+// one static geometry (position, colour, flat normals) per asset; skinned meshes are baked in their current pose
+function bakeAsset(root) {
+  root.updateMatrixWorld(true);
+  const geos = [], v = new THREE.Vector3();
+  root.traverse(o => {
+    if (!o.isMesh || !o.visible) return;
+    const pos = o.geometry.attributes.position, col = o.geometry.attributes.color, ix = o.geometry.index;
+    const n = ix ? ix.count : pos.count, P = new Float32Array(n * 3), C = new Float32Array(n * 3), base = o.material.color;
+    for (let k = 0; k < n; k++) {
+      const i = ix ? ix.getX(k) : k;
+      v.fromBufferAttribute(pos, i);
+      if (o.isSkinnedMesh) o.applyBoneTransform(i, v);
+      v.applyMatrix4(o.matrixWorld);
+      P[k * 3] = v.x; P[k * 3 + 1] = v.y; P[k * 3 + 2] = v.z;
+      C[k * 3] = (col ? col.getX(i) : 1) * base.r; C[k * 3 + 1] = (col ? col.getY(i) : 1) * base.g; C[k * 3 + 2] = (col ? col.getZ(i) : 1) * base.b;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3));
+    g.computeVertexNormals(); geos.push(g);
+  });
+  return mergeGeometries(geos);
+}
+// 1 m grid (same frame as the road raster) of the highest surface of some meshes; NaN where there is none
+const RX0 = -270, RZ0 = -190, RW = 540, RH = 380;
+function topRaster(meshes) {
+  const hg = new Float32Array(RW * RH).fill(NaN), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
+  for (const m of meshes) {
+    m.updateMatrixWorld(true);
+    const M = m.matrixWorld.clone(); if (m.parent?.parent === model) M.premultiply(new THREE.Matrix4().makeTranslation(0, -m.parent.position.y, 0)); // group at rest
+    const p = m.geometry.attributes.position, ix = m.geometry.index?.array, cnt = ix ? ix.length : p.count;
+    for (let t = 0; t < cnt; t += 3) {
+      A.fromBufferAttribute(p, ix ? ix[t] : t).applyMatrix4(M); B.fromBufferAttribute(p, ix ? ix[t + 1] : t + 1).applyMatrix4(M); C.fromBufferAttribute(p, ix ? ix[t + 2] : t + 2).applyMatrix4(M);
+      const gx0 = Math.max(0, Math.floor(Math.min(A.x, B.x, C.x) - RX0)), gx1 = Math.min(RW - 1, Math.floor(Math.max(A.x, B.x, C.x) - RX0));
+      const gz0 = Math.max(0, Math.floor(Math.min(A.z, B.z, C.z) - RZ0)), gz1 = Math.min(RH - 1, Math.floor(Math.max(A.z, B.z, C.z) - RZ0));
+      if (gx1 < gx0 || gz1 < gz0) continue;
+      const top = Math.max(A.y, B.y, C.y);
+      if (gx0 === gx1 || gz0 === gz1 || (gx1 - gx0) * (gz1 - gz0) <= 2) { // small or thin (walls): mark its cells
+        for (let gx = gx0; gx <= gx1; gx++) for (let gz = gz0; gz <= gz1; gz++) { const q = gz * RW + gx; if (!(hg[q] >= top)) hg[q] = top; }
+        continue;
+      }
+      const den = (B.z - C.z) * (A.x - C.x) + (C.x - B.x) * (A.z - C.z); if (Math.abs(den) < 1e-9) continue;
+      for (let gx = gx0; gx <= gx1; gx++) for (let gz = gz0; gz <= gz1; gz++) {
+        const px = RX0 + gx + 0.5, pz = RZ0 + gz + 0.5;
+        const l1 = ((B.z - C.z) * (px - C.x) + (C.x - B.x) * (pz - C.z)) / den, l2 = ((C.z - A.z) * (px - C.x) + (A.x - C.x) * (pz - C.z)) / den;
+        if (l1 < -0.05 || l2 < -0.05 || l1 + l2 > 1.05) continue;
+        const y = l1 * A.y + l2 * B.y + (1 - l1 - l2) * C.y, q = gz * RW + gx;
+        if (!(hg[q] >= y)) hg[q] = y;
+      }
+    }
+  }
+  return hg;
+}
+async function buildEntourage(occMeshes) {
+  const load = id => loader.loadAsync(ENT_DIR + id + '.glb');
+  // open ground: paving / sidewalk with no building over it (the woven roof and the truss are overhead, so they don't count)
+  const ground = topRaster(occMeshes);
+  const solid = [];
+  for (const [g, grp] of Object.entries(groups)) if (!['ground', 'truss', 'canopy'].includes(g)) grp.traverse(o => { if (o.isMesh && !o.isInstancedMesh) solid.push(o); });
+  const built = topRaster(solid);
+  const free = (gx, gz) => gx >= 0 && gz >= 0 && gx < RW && gz < RH && Number.isFinite(ground[gz * RW + gx]) && !(built[gz * RW + gx] > ground[gz * RW + gx] + 0.3);
+  const spots = [];
+  for (let gz = 1; gz < RH - 1; gz++) for (let gx = 1; gx < RW - 1; gx++) {
+    const x = RX0 + gx + 0.5, z = RZ0 + gz + 0.5;
+    if (x < -175 || x > 175 || z < -100 || z > 112) continue;     // the site and the streets around it
+    if ([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => free(gx + a, gz + b))) spots.push([x, ground[gz * RW + gx], z]);
+  }
+  const used = new Set(), take = () => {
+    for (let k = 0; k < 40; k++) {
+      const s = spots[Math.floor(entRand() * spots.length)], key = Math.floor(s[0] / 2) + ',' + Math.floor(s[2] / 2);
+      if (!used.has(key)) { used.add(key); return s; }
+    }
+    return null;
+  };
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
+  const D = new THREE.Object3D();
+  const place = (geo, list) => {
+    if (!list.length) return;
+    const im = new THREE.InstancedMesh(geo, mat, list.length);
+    list.forEach((p, i) => { D.position.set(p.x, p.y, p.z); D.rotation.set(0, p.ry, 0); D.updateMatrix(); im.setMatrixAt(i, D.matrix); });
+    im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); streetGroup.add(im);
+  };
+  const [cars, bus, bike, bench, people] = await Promise.all([
+    Promise.all(ENT.cars.map(load)), load(ENT.bus), load(ENT.bike), load(ENT.bench), Promise.all(ENT.people.map(load))]);
+  // cars and buses: model front is +z
+  const carGeos = cars.map(g => bakeAsset(g.scene)), busGeo = bakeAsset(bus.scene), carLists = carGeos.map(() => []), busList = [];
+  for (const s of CAR_SLOTS) {
+    const p = { x: s.x, y: s.y, z: s.z, ry: Math.atan2(s.hx, s.hz) };
+    const r = entRand(); // town car, hatchback, taxi (few), SUV
+    if (s.wide && entRand() < 0.07) busList.push(p); else carLists[r < 0.3 ? 0 : r < 0.6 ? 1 : r < 0.7 ? 2 : 3].push(p);
+  }
+  carGeos.forEach((g, i) => place(g, carLists[i])); place(busGeo, busList);
+  // people: each character baked in three poses (two walking phases, standing)
+  const poses = [];
+  for (const g of people) {
+    const mixer = new THREE.AnimationMixer(g.scene), clip = n => g.animations.find(a => a.name === n);
+    for (const [name, tt] of [['Walk', 0.2], ['Walk', 0.85], ['Idle', 0.5]]) {
+      const c = clip(name); if (!c) continue;
+      mixer.stopAllAction(); mixer.clipAction(c).play(); mixer.setTime(tt * c.duration);
+      poses.push(bakeAsset(g.scene));
+    }
+  }
+  const peopleLists = poses.map(() => []);
+  for (let i = 0; i < 190; i++) {
+    const s = take(); if (!s) break;
+    const ry = entRand() * Math.PI * 2, k = Math.floor(entRand() * poses.length);
+    peopleLists[k].push({ x: s[0], y: s[1], z: s[2], ry });
+    if (entRand() < 0.3) { // walking together
+      const k2 = Math.floor(entRand() * poses.length);
+      peopleLists[k2].push({ x: s[0] + Math.cos(ry) * 0.8, y: s[1], z: s[2] - Math.sin(ry) * 0.8, ry: ry + (entRand() - 0.5) * 0.3 });
+    }
+  }
+  poses.forEach((g, i) => place(g, peopleLists[i]));
+  // benches and bicycles (bikes parked in short rows)
+  const benchList = [], bikeList = [];
+  for (let i = 0; i < 26; i++) { const s = take(); if (s) benchList.push({ x: s[0], y: s[1], z: s[2], ry: Math.round(entRand() * 4) * Math.PI / 2 }); }
+  for (let i = 0; i < 6; i++) {
+    const s = take(); if (!s) continue;
+    const ry = Math.round(entRand() * 4) * Math.PI / 2, ax = Math.cos(ry), az = -Math.sin(ry);
+    for (let b = 0; b < 3 + Math.floor(entRand() * 3); b++) bikeList.push({ x: s[0] + ax * b * 0.8, y: s[1], z: s[2] + az * b * 0.8, ry });
+  }
+  place(bakeAsset(bench.scene), benchList); place(bakeAsset(bike.scene), bikeList);
+  needsRender = true;
 }
 // ---------- SOHO pastel glass: cut along the facade's own mullions / transoms / floor slabs, one colour per pane ----------
 const PASTELS = [[0.28, [0.96, 0.965, 0.955]], [0.45, [0.94, 0.62, 0.68]], [0.62, [0.55, 0.74, 0.90]],
@@ -727,6 +872,7 @@ loader.load('assets/models/meiyuan.glb', gltf => {
     if (sg && sf) try { splitGlassByFrames(sg, sf, sk('soho_frame')); } catch (err) { console.warn('SOHO glass split', err); }
   }
   captureRestBoxes();
+  buildEntourage(occMeshes).catch(err => console.warn('entourage', err));
   // no trees (street trees removed on request; buildTrees() and meiyuan_trees.json are kept if they come back)
   loadingEl.classList.add('done');
   resize();
