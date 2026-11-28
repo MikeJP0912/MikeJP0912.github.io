@@ -1271,7 +1271,7 @@ const KEYS = [
   // 0 -> 0.14 is one continuous move (see cameraAt): rotate to plan while zooming out, no stop in between
   { p: 0.00,   dir: [-0.579, 0.574, 0.579], dist: 100, tgt: [0, 85, 0], m: 1.25 },
   { p: 0.14,   dir: PLAN, dist: 2600, tgt: [0, 0, 0] }, // far enough that the map (2694 px) is shown near its own resolution
-  { p: 0.33,   dir: PLAN, dist: 2600, tgt: [0, 0, 0] },
+  { p: 0.29,   dir: PLAN, dist: 700,  tgt: [0, 0, 0] },  // under the map / district sheet: already at the plan the sheet zooms into
   { p: 0.36,   dir: PLAN, dist: 700,  tgt: [0, 0, 0] },
   // model story: distance comes from the fit; m > 0.9 trims the side margins (the fit box is conservative)
   { p: 0.42,   dir: [-1.0, 1.05, 1.3], dist: 100, tgt: [0, 12, 0], m: 1.124, ox: 0.07 },  // aerial: the whole site in view, left margin trimmed
@@ -1414,27 +1414,58 @@ const dCards = distEl ? [...distEl.querySelectorAll('.d-card')] : [];
 const dLayers = dCards.map(c => c.querySelector('.d-layer'));
 const chapEls = Object.fromEntries([...section.querySelectorAll('.chap')].map(e => [e.dataset.ch, e]));
 let chapterNow = { u: 0, ch: null, t: 0 };
+// card 05 zoom: where the world origin (site centre) sits on the district drawings, and their scale (image px per metre),
+// measured against the model's building footprints (hotel, SOHO, art centre + museum)
+const FN_PX_PER_M = 2.32, FN_O = [458 / 1512, 1196 / 1476];
+const zoomIdx = dCards.findIndex(c => c.dataset.k === 'function');
+function restRect(el) { // layout box relative to the district sheet, ignoring transforms
+  let x = 0, y = 0, e = el;
+  while (e && e !== distEl) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
+  return { x, y, w: el.offsetWidth, h: el.offsetHeight };
+}
+function zoomCard(zoom, rest) {
+  const card = dCards[zoomIdx], map = card?.querySelector('.d-map');
+  if (!map) return;
+  distEl.querySelector('.d-head').style.opacity = rest < 1 ? rest.toFixed(3) : '';
+  dCards.forEach((c, i) => { if (i !== zoomIdx && rest < 1) c.style.opacity = rest.toFixed(3); });
+  card.querySelectorAll('figcaption, .d-keys').forEach(e => { e.style.opacity = rest < 1 ? rest.toFixed(3) : ''; });
+  card.style.position = zoom > 0 ? 'relative' : ''; card.style.zIndex = zoom > 0 ? '5' : '';
+  if (zoom <= 0) { map.style.transform = ''; return; }
+  const R = restRect(map), w = canvas.clientWidth, h = canvas.clientHeight;
+  const o = new THREE.Vector3(0, 0, 0).project(camera), sx = (o.x + 1) / 2 * w, sy = (1 - o.y) / 2 * h;
+  const s1 = ((h / 2) / frameHalfH) * 1512 / FN_PX_PER_M / R.w;            // element scale at which 1 m matches the 3D plan
+  const s = Math.exp(Math.log(s1) * zoom);
+  const ox = R.x + FN_O[0] * R.w + (sx - R.x - FN_O[0] * R.w) * zoom, oy = R.y + FN_O[1] * R.h + (sy - R.y - FN_O[1] * R.h) * zoom;
+  map.style.transformOrigin = '0 0';
+  map.style.transform = `translate(${(ox - FN_O[0] * R.w * s - R.x).toFixed(1)}px, ${(oy - FN_O[1] * R.h * s - R.y).toFixed(1)}px) scale(${s.toFixed(4)})`;
+}
 let distSlide = 0, distGap = 0; // how far (0..1) the district sheet has slid up under the location map, and over how many px
 function updateDistrict(tl) {
   if (!distEl) return;
   // the six themes sit BELOW the location map: the sheet slides up over it like the next page, and once read it
   // fades straight into the 3D plan (the map does not come back in between)
-  let on = 0;
+  let on = 0, zoom = 0, rest = 1;
   if (tl.ch === 'district') on = 1; // distSlide / distGap are set by updateMap just before
-  else if (!tl.ch && tl.u > 0.29 && tl.u < 0.325) on = 1 - ramp(tl.u, 0.295, 0.325);
+  else if (!tl.ch && tl.u > 0.29 && tl.u < 0.345) {
+    // then card 05 (building function) zooms in on the site until it lines up with the 3D plan, and crossfades into it
+    rest = 1 - ramp(tl.u, 0.29, 0.302);
+    const zz = ramp(tl.u, 0.292, 0.325); zoom = zz * zz * (3 - 2 * zz);
+    on = 1 - ramp(tl.u, 0.327, 0.345);
+  }
   distEl.style.opacity = on.toFixed(3);
   distEl.style.visibility = on > 0.001 ? 'visible' : 'hidden';
   distEl.style.transform = tl.ch === 'district' && distSlide < 1 ? `translateY(${((1 - distSlide) * distGap).toFixed(1)}px)` : '';
-  if (on <= 0.001) return;
+  if (on <= 0.001) { zoomCard(0, 1); return; }
   const t = tl.ch === 'district' ? tl.t : 1; // after the chapter the sheet stays complete while it fades
   // the six themes as one sheet: cards come up one after another, each layer wipes in over its base map
   dCards.forEach((c, i) => {
     const v = ramp(t, 0.09 + i * 0.045, 0.19 + i * 0.045);
     c.style.opacity = v.toFixed(3);
-    c.style.transform = v < 1 ? `translateY(${((1 - v) * 10).toFixed(1)}px)` : '';
+    c.style.transform = v < 1 ? `translateY(${((1 - v) * 10).toFixed(1)}px)` : 'none';
     const w = ramp(t, 0.14 + i * 0.045, 0.30 + i * 0.045);
     if (dLayers[i]) dLayers[i].style.clipPath = w < 1 ? `inset(0 ${((1 - w) * 100).toFixed(1)}% 0 0)` : '';
   });
+  zoomCard(zoom, rest);
 }
 function showChap(id, on) {
   const el = chapEls[id]; if (!el) return;
