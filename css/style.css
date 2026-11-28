@@ -122,6 +122,19 @@ html[lang="zh"] .chap h3 { letter-spacing: 0; }
 .d-keys i { flex: none; width: 14px; height: 10px; border-radius: 2px; background: var(--c); }
 .d-keys i.dot { width: 10px; height: 10px; border-radius: 50%; margin: 0 2px; }
 .d-keys i.line { width: 22px; height: 4px; border-radius: 2px; }
+/* wide screens (class set by meiyuan.js): one page — caption left, map + collage top right, the six themes in a row below */
+.map-wide .cap-map { left: clamp(24px, 3vw, 56px); top: 84px; bottom: auto; width: clamp(240px, 19vw, 360px); }
+.map-wide .district { left: calc(clamp(24px, 3vw, 56px) + clamp(240px, 19vw, 360px) + 24px); right: 70px; top: auto; bottom: 18px;
+  padding: 0; background: transparent; gap: 8px; }
+.map-wide .d-head { padding-bottom: 6px; }
+.map-wide .d-head h3 { font-size: 17px; }
+.map-wide .d-grid { flex: none; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: auto; gap: 10px clamp(10px, 1.2vw, 20px); }
+.map-wide .d-map { flex: none; width: min(100%, 24vh); }
+.map-wide .d-card figcaption { font-size: 12.5px; padding-top: 4px; }
+.map-wide .d-card .d-keys { grid-template-columns: 1fr 1fr; gap: 2px 8px; height: auto; }
+.map-wide .d-card .d-keys span { font-size: 10.5px; gap: 5px; line-height: 1.25; }
+.map-wide .d-card .d-keys i { width: 10px; height: 8px; }
+.map-wide .d-card .d-keys i.dot { width: 8px; height: 8px; }
 .chap { position: absolute; right: clamp(60px, 6vw, 96px); top: 76px; width: min(330px, calc(100% - 32px)); padding: 20px 22px 18px;
   background: rgba(255,255,255,.86); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-radius: 4px;
   border-top: 3px solid #ef3e6b; box-shadow: 0 10px 30px rgba(0,0,0,.06);

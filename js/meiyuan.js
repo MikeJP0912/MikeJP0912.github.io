@@ -1414,48 +1414,18 @@ const dCards = distEl ? [...distEl.querySelectorAll('.d-card')] : [];
 const dLayers = dCards.map(c => c.querySelector('.d-layer'));
 const chapEls = Object.fromEntries([...section.querySelectorAll('.chap')].map(e => [e.dataset.ch, e]));
 let chapterNow = { u: 0, ch: null, t: 0 };
-// card 05 zoom: where the world origin (site centre) sits on the district drawings, and their scale (image px per metre),
-// measured against the model's building footprints (hotel, SOHO, art centre + museum)
-const FN_PX_PER_M = 2.32, FN_O = [458 / 1512, 1196 / 1476];
-const zoomIdx = dCards.findIndex(c => c.dataset.k === 'function');
-function restRect(el) { // layout box relative to the district sheet, ignoring transforms
-  let x = 0, y = 0, e = el;
-  while (e && e !== distEl) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
-  return { x, y, w: el.offsetWidth, h: el.offsetHeight };
-}
-function zoomCard(zoom, rest) {
-  const card = dCards[zoomIdx], map = card?.querySelector('.d-map');
-  if (!map) return;
-  distEl.querySelector('.d-head').style.opacity = rest < 1 ? rest.toFixed(3) : '';
-  dCards.forEach((c, i) => { if (i !== zoomIdx && rest < 1) c.style.opacity = rest.toFixed(3); });
-  card.querySelectorAll('figcaption, .d-keys').forEach(e => { e.style.opacity = rest < 1 ? rest.toFixed(3) : ''; });
-  card.style.position = zoom > 0 ? 'relative' : ''; card.style.zIndex = zoom > 0 ? '5' : '';
-  if (zoom <= 0) { map.style.transform = ''; return; }
-  const R = restRect(map), w = canvas.clientWidth, h = canvas.clientHeight;
-  const o = new THREE.Vector3(0, 0, 0).project(camera), sx = (o.x + 1) / 2 * w, sy = (1 - o.y) / 2 * h;
-  const s1 = ((h / 2) / frameHalfH) * 1512 / FN_PX_PER_M / R.w;            // element scale at which 1 m matches the 3D plan
-  const s = Math.exp(Math.log(s1) * zoom);
-  const ox = R.x + FN_O[0] * R.w + (sx - R.x - FN_O[0] * R.w) * zoom, oy = R.y + FN_O[1] * R.h + (sy - R.y - FN_O[1] * R.h) * zoom;
-  map.style.transformOrigin = '0 0';
-  map.style.transform = `translate(${(ox - FN_O[0] * R.w * s - R.x).toFixed(1)}px, ${(oy - FN_O[1] * R.h * s - R.y).toFixed(1)}px) scale(${s.toFixed(4)})`;
-}
 let distSlide = 0, distGap = 0; // how far (0..1) the district sheet has slid up under the location map, and over how many px
 function updateDistrict(tl) {
   if (!distEl) return;
-  // the six themes sit BELOW the location map: the sheet slides up over it like the next page, and once read it
-  // fades straight into the 3D plan (the map does not come back in between)
-  let on = 0, zoom = 0, rest = 1;
+  // the six themes sit below the location map (wide screens: one row on the same page; narrow: the sheet slides up
+  // over the map like the next page); once read they fade off the map, which then zooms back in to the 3D plan
+  let on = 0;
   if (tl.ch === 'district') on = 1; // distSlide / distGap are set by updateMap just before
-  else if (!tl.ch && tl.u > 0.29 && tl.u < 0.345) {
-    // then card 05 (building function) zooms in on the site until it lines up with the 3D plan, and crossfades into it
-    rest = 1 - ramp(tl.u, 0.29, 0.302);
-    const zz = ramp(tl.u, 0.292, 0.325); zoom = zz * zz * (3 - 2 * zz);
-    on = 1 - ramp(tl.u, 0.327, 0.345);
-  }
+  else if (!tl.ch && tl.u > 0.29) on = 1 - ramp(tl.u, 0.29, 0.302);
   distEl.style.opacity = on.toFixed(3);
   distEl.style.visibility = on > 0.001 ? 'visible' : 'hidden';
   distEl.style.transform = tl.ch === 'district' && distSlide < 1 ? `translateY(${((1 - distSlide) * distGap).toFixed(1)}px)` : '';
-  if (on <= 0.001) { zoomCard(0, 1); return; }
+  if (on <= 0.001) return;
   const t = tl.ch === 'district' ? tl.t : 1; // after the chapter the sheet stays complete while it fades
   // the six themes as one sheet: cards come up one after another, each layer wipes in over its base map
   dCards.forEach((c, i) => {
@@ -1465,7 +1435,6 @@ function updateDistrict(tl) {
     const w = ramp(t, 0.14 + i * 0.045, 0.30 + i * 0.045);
     if (dLayers[i]) dLayers[i].style.clipPath = w < 1 ? `inset(0 ${((1 - w) * 100).toFixed(1)}% 0 0)` : '';
   });
-  zoomCard(zoom, rest);
 }
 function showChap(id, on) {
   const el = chapEls[id]; if (!el) return;
@@ -1574,7 +1543,10 @@ function applyState(Pn) {
   // captions (data-from / data-to are section progress)
   for (const c of caps) {
     const a = +c.dataset.from, b = +c.dataset.to, f = 0.02;
-    const o = clamp01((P - a) / f) * clamp01((b - P) / f) * (1 - chv.any);
+    // wide screens: the map caption stays in its side column through the district row, and fades as card 05 zooms
+    const o = mapWide && c === mapCap
+      ? clamp01((P - a) / f) * (tl.ch === 'district' ? 1 : tl.ch ? 0 : 1 - ramp(P, 0.29, 0.302))
+      : clamp01((P - a) / f) * clamp01((b - P) / f) * (1 - chv.any);
     c.style.opacity = o.toFixed(3);
     const y = (1 - o) * 24;
     c.style.transform = c.classList.contains('cap-title') ? `translate(-50%, ${y}px)` : `translateY(${y}px)`;
@@ -1591,20 +1563,31 @@ const mapPlane = mapEl && mapEl.querySelector('.map-plane');
 const mapLayers = mapEl ? Object.fromEntries([...mapEl.querySelectorAll('[data-layer]')].map(e => [e.dataset.layer, e])) : {};
 const MAP_W = 2694, MAP_H = 1847, MAP_AX = 0.5464, MAP_AY = 0.4921 * 1266 / 1847, MAP_SITE_PX = 86.4, SITE_M = 320.8;
 const mapCap = caps.find(c => c.dataset.from === '0.16'); // the map's caption: keep the fitted map above it
-let mapCover = false;
+let mapCover = false, mapWide = false;
 function updateMap(P) {
   if (!mapEl) return;
-  // shown from the crossfade until the district sheet below it has slid up; it is pushed up with the sheet
-  const on = ramp(P, 0.12, 0.14) * (P < 0.29 || chapterNow.ch === 'district' ? 1 : 0);
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  // wide screens: caption in a left column, map + collage top right, the six district themes in one row below it
+  // (one page, nothing slides); narrow screens: the district sheet slides up under the map like the next page
+  const wide = w >= 1100 && w / h >= 1.3;
+  if (wide !== mapWide) { mapWide = wide; section.classList.toggle('map-wide', wide); }
+  const ch = chapterNow.ch;
+  // shown from the crossfade on; after the district themes it zooms back in to the site and crossfades into the 3D plan
+  const on = ramp(P, 0.12, 0.14) * (ch === 'district' ? 1 : ch ? 0 : 1 - ramp(P, 0.327, 0.345));
   mapEl.style.opacity = on.toFixed(3);
   mapEl.style.visibility = on > 0.001 ? 'visible' : 'hidden';
-  const w = canvas.clientWidth, h = canvas.clientHeight;
-  // whole map + collage in view, between the top bar and the caption box
-  const y0 = 60, y1 = Math.max(y0 + 200, mapCap ? Math.min(h - 8, mapCap.offsetTop - 14) : h - 8);
-  const sFit = Math.min(w * 0.96 / MAP_W, (y1 - y0) / MAP_H);
-  // the district sheet follows right under the fitted map, like the next page: both move up by the map's bottom edge
-  distSlide = chapterNow.ch === 'district' ? ramp(chapterNow.t, 0, 0.08) : 0;
-  distGap = Math.min(h, (y0 + y1) / 2 + MAP_H * sFit / 2 + 28);
+  let x0 = w * 0.02, x1 = w * 0.98, y0 = 60, y1;
+  if (wide) {
+    x0 = mapCap ? mapCap.offsetLeft + mapCap.offsetWidth + 24 : w * 0.25; x1 = w - 70;
+    y1 = Math.max(y0 + 200, (distEl ? distEl.offsetTop : h) - 18);
+  } else {
+    // whole map + collage in view, between the top bar and the caption box
+    y1 = Math.max(y0 + 200, mapCap ? Math.min(h - 8, mapCap.offsetTop - 14) : h - 8);
+  }
+  const sFit = Math.min((x1 - x0) / MAP_W, (y1 - y0) / MAP_H);
+  // narrow: the district sheet follows right under the fitted map, like the next page: both move up by the map's bottom edge
+  distSlide = !wide && ch === 'district' ? ramp(chapterNow.t, 0, 0.08) : 0;
+  distGap = wide ? 0 : Math.min(h, (y0 + y1) / 2 + MAP_H * sFit / 2 + 28);
   mapEl.style.transform = distSlide > 0 ? `translateY(${(-distSlide * distGap).toFixed(1)}px)` : '';
   mapCover = on > 0.999;
   if (on <= 0.001) return;
@@ -1614,14 +1597,22 @@ function updateMap(P) {
   const L = 0.07, zu = clamp01((P - OPEN_END) / L);
   const s0 = Math.min(3, openRate * L / Math.max(0.05, Math.log(sMatch / sFit)));
   const zin = s0 * (zu - 2 * zu * zu + zu * zu * zu) + (3 * zu * zu - 2 * zu * zu * zu);
-  const z = zin; // no zoom back: after the district sheet the story goes straight on to the 3D plan
-  const s = Math.exp(Math.log(sMatch) + (Math.log(sFit) - Math.log(sMatch)) * z);
-  const ax = w / 2 + (((w - MAP_W * sFit) / 2 + MAP_AX * MAP_W * sFit) - w / 2) * z;
-  const ay = h / 2 + (((y0 + y1) / 2 - MAP_H * sFit / 2 + MAP_AY * MAP_H * sFit) - h / 2) * z;
+  // zoom back in after the district themes, onto the site where the 3D plan shows it
+  let zb = !ch && P > 0.29 ? ramp(P, 0.298, 0.33) : 0; zb = zb * zb * (3 - 2 * zb);
+  const z = zin * (1 - zb);
+  let cx = w / 2, cy = h / 2, s3 = sMatch;
+  if (zb > 0) { // land on the site exactly as the plan camera shows it: centre and metres-per-pixel from the projection
+    const o = new THREE.Vector3(0, 0, 0).project(camera), e = new THREE.Vector3(100, 0, 0).project(camera);
+    cx = (o.x + 1) / 2 * w; cy = (1 - o.y) / 2 * h;
+    s3 = Math.hypot((e.x - o.x) / 2 * w, (e.y - o.y) / 2 * h) / 100 * SITE_M / MAP_SITE_PX;
+  }
+  const s = Math.exp(Math.log(s3) + (Math.log(sFit) - Math.log(s3)) * z);
+  const ax = cx + (((x0 + x1) / 2 - MAP_W * sFit / 2 + MAP_AX * MAP_W * sFit) - cx) * z;
+  const ay = cy + (((y0 + y1) / 2 - MAP_H * sFit / 2 + MAP_AY * MAP_H * sFit) - cy) * z;
   mapPlane.style.transform = `translate(${(ax - MAP_AX * MAP_W * s).toFixed(1)}px, ${(ay - MAP_AY * MAP_H * s).toFixed(1)}px) scale(${s.toFixed(5)})`;
-  const out = 1;
-  const show = { grid: ramp(P, 0.19, 0.21), rings: ramp(P, 0.21, 0.23), axis: ramp(P, 0.23, 0.245), insets: ramp(P, 0.24, 0.255), collage: ramp(P, 0.25, 0.27) };
-  for (const [k, v] of Object.entries(show)) if (mapLayers[k]) mapLayers[k].style.opacity = (v * out).toFixed(3);
+  // the full mapping is there from the start; only the landmark collage below it comes in on scroll
+  for (const k of ['grid', 'rings', 'axis', 'insets']) if (mapLayers[k]) mapLayers[k].style.opacity = '1';
+  if (mapLayers.collage) mapLayers.collage.style.opacity = ramp(P, 0.21, 0.25).toFixed(3);
 }
 
 // ---------- scroll + render loop ----------
