@@ -1052,13 +1052,13 @@ function ribbon(pts, y, w, mat, head = 0) {
   m.frustumCulled = false;
   return m;
 }
-// generation logic: the three axes on the ground (red, dashed, like the portfolio's diagram red)
+// generation logic: the three axes drawn on the ground (red, dashed, like the portfolio's diagram red)
 const axisGroup = new THREE.Group(); axisGroup.visible = false; scene.add(axisGroup);
 const AXES = [
   [[AXIS_X, -84], [AXIS_X, 60]],                       // north - south (the truss's N-S arm)
   [[-140, 30.6], [6, -38.8]],                          // diagonal (the footbridge arm)
   [[AXIS_X, -6], [150, -6]],                           // east - west programme axis (under the art-center deck)
-].map(pts => ribbon(pts, 1.25, 3.2, ribbonMat(0xef3e6b, { dash: 7, speed: 0.6, depthTest: false }), 7));
+].map(pts => ribbon(pts, 1.25, 3.2, ribbonMat(0xef3e6b, { dash: 7, speed: 0.6 }), 7)); // depth-tested: lies on the ground, the truss and buildings stand over it
 AXES.forEach(m => { m.renderOrder = 30; axisGroup.add(m); });
 // circulation: drawn over the plan (no depth test), each family revealed in turn, then running
 const flowGroup = new THREE.Group(); flowGroup.visible = false; scene.add(flowGroup);
