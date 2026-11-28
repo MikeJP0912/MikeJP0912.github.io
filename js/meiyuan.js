@@ -9,7 +9,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { makeTextures } from './textures.js?v=5';
+import { makeTextures } from './textures.js?v=6';
 
 const section = document.getElementById('meiyuan');
 const canvas = document.getElementById('meiyuanCanvas');
@@ -1306,7 +1306,9 @@ const tmp = new THREE.Vector3();
 function applyState(Pn) {
   const tl = chapterNow = timeline(Pn);
   const P = tl.u; let p = storyQ(P); // p below is story time; P is the base timeline (chapters paused out)
-  const lift = ramp(p, 0.30, 0.42) * (1 - ramp(p, 0.69, 0.79));
+  // generation-logic chapter plays at the lifted moment: set roof + truss back down while it grows, lift again after
+  const seat = tl.ch === 'roofgen' ? ramp(tl.t, 0, 0.1) * (1 - ramp(tl.t, 0.92, 1)) : 0;
+  const lift = ramp(p, 0.30, 0.42) * (1 - ramp(p, 0.69, 0.79)) * (1 - seat);
   const spread = ramp(p, 0.46, 0.56) * (1 - ramp(p, 0.68, 0.77));
   for (const [g, grp] of Object.entries(groups)) {
     const ex = EXPLODE_Y[g] || 0, li = LIFT[g] || 0;
