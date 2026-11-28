@@ -1133,6 +1133,15 @@ if (!isSmall) {
     gtao.updateGtaoMaterial({ radius: 6, distanceExponent: 1.4, thickness: 3, scale: 1.2, samples: 16 });
     gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
     gtao.blendIntensity = 0.85;
+    // the AO normal/depth pass draws with an override material that knows nothing of the truss reveal or the roof
+    // growth, so it would darken the ground under the full truss / roof: leave them out while they are part-built
+    const gtaoRender = gtao.render.bind(gtao);
+    gtao.render = (...args) => {
+      const hide = [TRUSS_R.value < 1e4 && groups.truss, ROOF_GROW.value < 0.999 && groups.canopy].filter(g => g && g.visible);
+      hide.forEach(g => { g.visible = false; });
+      gtaoRender(...args);
+      hide.forEach(g => { g.visible = true; });
+    };
     composer.addPass(gtao);
     composer.addPass(new OutputPass());
   } catch (e) { console.warn('AO disabled', e); composer = null; }
