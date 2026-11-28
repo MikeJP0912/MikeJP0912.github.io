@@ -423,13 +423,17 @@ const STREET_RUNS = [
   { p0: [76.5, -91], p1: [86, -130], half: 3, centre: 'none', lanes: [], cw0: true, cw1: false, sig: false },             // lanes north off it
   { p0: [126.5, -91], p1: [127.5, -130], half: 2.5, centre: 'none', lanes: [], cw0: true, cw1: false, sig: false },
   { p0: [148.5, -76], p1: [164.7, 78], half: 3.5, centre: 'dashed', lanes: [], cw0: true, cw1: true },                     // east road
-  { p0: [-139.6, -58], p1: [-174.3, 44], half: 11.5, centre: 'double', lanes: [3.83, 7.66], cw0: true, cw1: true },        // west road
+  { p0: [-139.6, -58], p1: [-174.3, 44], half: 11.5, centre: 'double', lanes: [3.83, 7.66], cw0: true, cw1: true, zebra0: false }, // west road (its north crosswalk sits further up, see FREE_CROSSWALKS)
   { p0: [-193.4, 86], p1: [-238.3, 220], half: 9.5, centre: 'double', lanes: [3.17, 6.33], cw0: true, cw1: false },
   { p0: [-160, -89.5], p1: [-245, -112.6], half: 11.5, centre: 'double', lanes: [3.83, 7.66], cw0: true, cw1: true },      // road WNW of the NW junction
   { p0: [-258, -119], p1: [-300, -130.5], half: 11.5, centre: 'double', lanes: [3.83, 7.66], cw0: true, cw1: false },
   { p0: [-300, 47.9], p1: [-208, 57.6], half: 15.25, centre: 'double', lanes: [3.81, 7.62, 11.43], cw0: false, cw1: true }, // south road
   { p0: [-156, 63.1], p1: [148, 95.3], half: 15.25, centre: 'double', lanes: [3.81, 7.62, 11.43], cw0: true, cw1: true },
   { p0: [184, 99.15], p1: [295, 110.9], half: 15.25, centre: 'double', lanes: [3.81, 7.62, 11.43], cw0: true, cw1: false },
+];
+// crosswalks not tied to a run end: a (kerb) -> b (kerb) along the walking line; stripes only where the road is
+const FREE_CROSSWALKS = [
+  { a: [-186, -71], b: [-121, -71] }, // across the NW junction throat, north of the island (instead of the west road's north end)
 ];
 const streetGroup = new THREE.Group(); streetGroup.visible = false; scene.add(streetGroup);
 // entourage: Polyfork low-poly models (polyfork.dev, CC BY 4.0, credited in the footer); lives in streetGroup,
@@ -511,7 +515,7 @@ function buildStreets(road, occupied) {
       if (!cw[end]) continue;
       const zs = end ? z1 - ZW : z0, sStop = end ? sB : sA - 0.4, inb = end ? [0.3, r.half - 0.3] : [-r.half + 0.3, -0.3];
       // zebra: stripes parallel to the traffic, only where the whole stripe is on the carriageway
-      for (let o = -r.half + 0.5; o + 0.45 <= r.half - 0.5; o += 1.05) {
+      if (r[`zebra${end}`] !== false) for (let o = -r.half + 0.5; o + 0.45 <= r.half - 0.5; o += 1.05) {
         const oc = o + 0.225;
         if ([0, ZW / 2, ZW].every(d => onRoad(zs + d, oc))) span(zs, zs + ZW, o, o + 0.45, WHITE);
       }
@@ -538,7 +542,7 @@ function buildStreets(road, occupied) {
         if (k % 3 === 1) put('hydrant', 4, 1.0, out);
         if (r.lanes.length && k === mid) put('shelter', 21, 2.2, [-out[0], -out[1]]);
       }
-      for (const end of [0, 1]) if (cw[end]) {
+      for (const end of [0, 1]) if (cw[end] && r[`zebra${end}`] !== false) {
         const zs = end ? z1 - ZW : z0;
         for (const side of [-1, 1]) for (const s of [zs - 1.2, zs + ZW + 1.2]) {
           const [x, z] = at(s, side * (r.half + 0.6)); FURN_SLOTS.push({ kind: 'bollard', x, z, fx: t[0], fz: t[1] });
@@ -554,6 +558,18 @@ function buildStreets(road, occupied) {
           const [x, z] = at(s, o);
           if (onRoad(s, o)) CAR_SLOTS.push({ x, z, y: yAt(x, z), hx: t[0] * side, hz: t[1] * side, wide: r.lanes.length > 0 });
         }
+      }
+    }
+  }
+  // free crosswalks: 4 m wide band along a -> b, 0.45 m stripes every 1.05 m, stripes parallel to the traffic
+  for (const { a, b } of FREE_CROSSWALKS) {
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], v = [-u[1], u[0]];
+    const P = (s, o) => [a[0] + u[0] * s + v[0] * o, a[1] + u[1] * s + v[1] * o];
+    for (let s = 0.5; s + 0.45 <= L - 0.5; s += 1.05) {
+      for (let o = -2; o < 2 - 1e-3; o += 1) { // 1 m pieces, each only on the carriageway, so the ends follow curved kerbs
+        if (occupied(...P(s + 0.225, o + 0.5))) continue;
+        const q = [P(s, o), P(s + 0.45, o), P(s + 0.45, o + 1), P(s, o + 1)].map(([x, z]) => [x, yAt(x, z) + 0.06, z]);
+        for (const k of [0, 1, 2, 0, 2, 3]) { mP.push(...q[k]); mC.push(...WHITE); }
       }
     }
   }
