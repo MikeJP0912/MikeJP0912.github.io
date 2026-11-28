@@ -183,6 +183,9 @@ function addRoofGrow(mat) {
   mat.needsUpdate = true;
 }
 
+const TRUSS_DEPTH = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); addTrussReveal(TRUSS_DEPTH);
+const ROOF_DEPTH = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); addRoofGrow(ROOF_DEPTH);
+
 // ---------- renderer / scene ----------
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -868,8 +871,9 @@ loader.load('assets/models/meiyuan.glb', gltf => {
     mesh.applyMatrix4(m.matrixWorld);
     if (!groups[group]) { groups[group] = new THREE.Group(); groups[group].name = group; model.add(groups[group]); }
     groups[group].add(mesh);
-    if (group === 'truss') addTrussReveal(mat);
-    if (group === 'canopy') addRoofGrow(mat);
+    // the shadow pass gets the same reveal / growth, so a hidden truss or a flat roof casts no full-size shadow
+    if (group === 'truss') { addTrussReveal(mat); mesh.customDepthMaterial = TRUSS_DEPTH; }
+    if (group === 'canopy') { addRoofGrow(mat); mesh.customDepthMaterial = ROOF_DEPTH; }
     if (ZONE_OF[group]) { mat.userData.zone.col.value.set(ZONE_OF[group].col); (ZONE_UNIS[ZONE_OF[group].k] ||= []).push(mat.userData.zone.on); }
     if (group === 'context') contextMats.push(mat);
     if (EDGE_GROUPS.has(group) && key !== 'canopy') {
@@ -1401,18 +1405,25 @@ const dCards = distEl ? [...distEl.querySelectorAll('.d-card')] : [];
 const dLayers = dCards.map(c => c.querySelector('.d-layer'));
 const chapEls = Object.fromEntries([...section.querySelectorAll('.chap')].map(e => [e.dataset.ch, e]));
 let chapterNow = { u: 0, ch: null, t: 0 };
+let distSlide = 0, distGap = 0; // how far (0..1) the district sheet has slid up under the location map, and over how many px
 function updateDistrict(tl) {
   if (!distEl) return;
-  const on = chapterIn(tl, 'district');
+  // the six themes sit BELOW the location map: the sheet slides up over it like the next page, and once read it
+  // fades straight into the 3D plan (the map does not come back in between)
+  let on = 0;
+  if (tl.ch === 'district') on = 1; // distSlide / distGap are set by updateMap just before
+  else if (!tl.ch && tl.u > 0.29 && tl.u < 0.325) on = 1 - ramp(tl.u, 0.295, 0.325);
   distEl.style.opacity = on.toFixed(3);
   distEl.style.visibility = on > 0.001 ? 'visible' : 'hidden';
+  distEl.style.transform = tl.ch === 'district' && distSlide < 1 ? `translateY(${((1 - distSlide) * distGap).toFixed(1)}px)` : '';
   if (on <= 0.001) return;
+  const t = tl.ch === 'district' ? tl.t : 1; // after the chapter the sheet stays complete while it fades
   // the six themes as one sheet: cards come up one after another, each layer wipes in over its base map
   dCards.forEach((c, i) => {
-    const v = ramp(tl.t, 0.03 + i * 0.045, 0.13 + i * 0.045);
+    const v = ramp(t, 0.09 + i * 0.045, 0.19 + i * 0.045);
     c.style.opacity = v.toFixed(3);
     c.style.transform = v < 1 ? `translateY(${((1 - v) * 10).toFixed(1)}px)` : '';
-    const w = ramp(tl.t, 0.08 + i * 0.045, 0.24 + i * 0.045);
+    const w = ramp(t, 0.14 + i * 0.045, 0.30 + i * 0.045);
     if (dLayers[i]) dLayers[i].style.clipPath = w < 1 ? `inset(0 ${((1 - w) * 100).toFixed(1)}% 0 0)` : '';
   });
 }
@@ -1543,27 +1554,32 @@ const mapCap = caps.find(c => c.dataset.from === '0.16'); // the map's caption: 
 let mapCover = false;
 function updateMap(P) {
   if (!mapEl) return;
-  const on = ramp(P, 0.12, 0.14) * (1 - ramp(P, 0.33, 0.355));
+  // shown from the crossfade until the district sheet below it has slid up; it is pushed up with the sheet
+  const on = ramp(P, 0.12, 0.14) * (P < 0.29 || chapterNow.ch === 'district' ? 1 : 0);
   mapEl.style.opacity = on.toFixed(3);
   mapEl.style.visibility = on > 0.001 ? 'visible' : 'hidden';
-  mapCover = on > 0.999;
-  if (on <= 0.001) return;
   const w = canvas.clientWidth, h = canvas.clientHeight;
-  const sMatch = (SITE_M * (h / 2) / frameHalfH) / MAP_SITE_PX;      // same scale as the 3D plan underneath
   // whole map + collage in view, between the top bar and the caption box
   const y0 = 60, y1 = Math.max(y0 + 200, mapCap ? Math.min(h - 8, mapCap.offsetTop - 14) : h - 8);
   const sFit = Math.min(w * 0.96 / MAP_W, (y1 - y0) / MAP_H);
+  // the district sheet follows right under the fitted map, like the next page: both move up by the map's bottom edge
+  distSlide = chapterNow.ch === 'district' ? ramp(chapterNow.t, 0, 0.08) : 0;
+  distGap = Math.min(h, (y0 + y1) / 2 + MAP_H * sFit / 2 + 28);
+  mapEl.style.transform = distSlide > 0 ? `translateY(${(-distSlide * distGap).toFixed(1)}px)` : '';
+  mapCover = on > 0.999;
+  if (on <= 0.001) return;
+  const sMatch = (SITE_M * (h / 2) / frameHalfH) / MAP_SITE_PX;      // same scale as the 3D plan underneath
   // zoom-out starts at the speed the 3D zoom arrived with (ease-out only), so there is no stop at the handover
   // (Hermite curve: start slope = the 3D zoom's speed, end slope 0)
   const L = 0.07, zu = clamp01((P - OPEN_END) / L);
   const s0 = Math.min(3, openRate * L / Math.max(0.05, Math.log(sMatch / sFit)));
   const zin = s0 * (zu - 2 * zu * zu + zu * zu * zu) + (3 * zu * zu - 2 * zu * zu * zu);
-  const z = zin * (1 - ramp(P, 0.29, 0.33));
+  const z = zin; // no zoom back: after the district sheet the story goes straight on to the 3D plan
   const s = Math.exp(Math.log(sMatch) + (Math.log(sFit) - Math.log(sMatch)) * z);
   const ax = w / 2 + (((w - MAP_W * sFit) / 2 + MAP_AX * MAP_W * sFit) - w / 2) * z;
   const ay = h / 2 + (((y0 + y1) / 2 - MAP_H * sFit / 2 + MAP_AY * MAP_H * sFit) - h / 2) * z;
   mapPlane.style.transform = `translate(${(ax - MAP_AX * MAP_W * s).toFixed(1)}px, ${(ay - MAP_AY * MAP_H * s).toFixed(1)}px) scale(${s.toFixed(5)})`;
-  const out = 1 - ramp(P, 0.29, 0.31);
+  const out = 1;
   const show = { grid: ramp(P, 0.19, 0.21), rings: ramp(P, 0.21, 0.23), axis: ramp(P, 0.23, 0.245), insets: ramp(P, 0.24, 0.255), collage: ramp(P, 0.25, 0.27) };
   for (const [k, v] of Object.entries(show)) if (mapLayers[k]) mapLayers[k].style.opacity = (v * out).toFixed(3);
 }
