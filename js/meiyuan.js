@@ -423,7 +423,7 @@ const STREET_RUNS = [
   { p0: [76.5, -91], p1: [86, -130], half: 3, centre: 'none', lanes: [], cw0: true, cw1: false, sig: false },             // lanes north off it
   { p0: [126.5, -91], p1: [127.5, -130], half: 2.5, centre: 'none', lanes: [], cw0: true, cw1: false, sig: false },
   { p0: [148.5, -76], p1: [164.7, 78], half: 3.5, centre: 'dashed', lanes: [], cw0: true, cw1: true },                     // east road
-  { p0: [-139.6, -58], p1: [-174.3, 44], half: 11.5, centre: 'double', lanes: [3.83, 7.66], cw0: true, cw1: true, zebra0: false }, // west road (its north crosswalk sits further up, see FREE_CROSSWALKS)
+  { p0: [-139.6, -58], p1: [-174.3, 44], half: 11.5, centre: 'double', lanes: [3.83, 7.66], cw0: true, cw1: true, zebra0: false, start0: 0 }, // west road (its north crosswalk sits further up: FREE_CROSSWALKS[0])
   { p0: [-193.4, 86], p1: [-238.3, 220], half: 9.5, centre: 'double', lanes: [3.17, 6.33], cw0: true, cw1: false },
   { p0: [-160, -89.5], p1: [-245, -112.6], half: 11.5, centre: 'double', lanes: [3.83, 7.66], cw0: true, cw1: true },      // road WNW of the NW junction
   { p0: [-258, -119], p1: [-300, -130.5], half: 11.5, centre: 'double', lanes: [3.83, 7.66], cw0: true, cw1: false },
@@ -495,8 +495,19 @@ function buildStreets(road, occupied) {
     const cw = [r.cw0, r.cw1];
     const m0 = cw[0] ? mouth(0) : 0, m1 = cw[1] ? mouth(1) : L;
     const z0 = m0 + 0.5, z1 = m1 - 0.5;                         // zebra outer edges (just inside the straight kerbs)
-    const sA = cw[0] ? z0 + ZW + GAP + 0.4 : 0, sB = cw[1] ? z1 - ZW - GAP - 0.4 : L; // lines run between the stop lines
-    const span = (s0, s1, o0, o1, col) => { if (s1 > s0) quad(s0, s1, o0, o1, col); };
+    let sA = cw[0] ? z0 + ZW + GAP + 0.4 : 0; const sB = cw[1] ? z1 - ZW - GAP - 0.4 : L; // lines run between the stop lines
+    // start0: the p0 end stops at a free crosswalk instead (it may sit at an angle): stop line parallel to it, GAP short
+    // of it; lo(o) = where that stop line's near edge crosses offset o; every line starts behind it
+    let lo = () => -Infinity;
+    const fc = r.start0 !== undefined && FREE_CROSSWALKS[r.start0];
+    if (fc) {
+      const cl = Math.hypot(fc.b[0] - fc.a[0], fc.b[1] - fc.a[1]), cu = [(fc.b[0] - fc.a[0]) / cl, (fc.b[1] - fc.a[1]) / cl];
+      let cv = [-cu[1], cu[0]]; if (cv[0] * t[0] + cv[1] * t[1] < 0) cv = [-cv[0], -cv[1]]; // normal pointing into this run
+      const c = [fc.a[0] + cv[0] * (2 + GAP), fc.a[1] + cv[1] * (2 + GAP)], tv = t[0] * cv[0] + t[1] * cv[1];
+      lo = o => ((c[0] - r.p0[0] - n[0] * o) * cv[0] + (c[1] - r.p0[1] - n[1] * o) * cv[1]) / tv;
+      sA = Math.min(lo(-r.half), lo(r.half)) + 0.4;
+    }
+    const span = (s0, s1, o0, o1, col) => { s0 = Math.max(s0, lo((o0 + o1) / 2) + 0.4); if (s1 > s0) quad(s0, s1, o0, o1, col); };
     const dashed = (o, w, col, on, gap, s0 = sA, s1 = sB) => { for (let s = s0; s < s1; s += on + gap) span(s, Math.min(s + on, s1), o - w / 2, o + w / 2, col); };
     // centre line
     if (r.centre === 'double') { span(sA, sB, -0.25, -0.1, YELLOW); span(sA, sB, 0.1, 0.25, YELLOW); }
@@ -519,11 +530,17 @@ function buildStreets(road, occupied) {
         const oc = o + 0.225;
         if ([0, ZW / 2, ZW].every(d => onRoad(zs + d, oc))) span(zs, zs + ZW, o, o + 0.45, WHITE);
       }
-      span(sStop, sStop + 0.4, inb[0], inb[1], WHITE); // stop line across the inbound lanes
+      const angled = end === 0 && fc;
+      if (angled) { // stop line parallel to the free crosswalk
+        const q = [[lo(inb[0]), inb[0]], [lo(inb[0]) + 0.4, inb[0]], [lo(inb[1]) + 0.4, inb[1]], [lo(inb[1]), inb[1]]]
+          .map(([ss, o]) => { const [x, z] = at(ss, o); return [x, yAt(x, z) + 0.06, z]; });
+        for (const k of [0, 1, 2, 0, 2, 3]) { mP.push(...q[k]); mC.push(...WHITE); }
+      } else span(sStop, sStop + 0.4, inb[0], inb[1], WHITE); // stop line across the inbound lanes
       if (r.sig === false) continue;
       // signal: pole on the inbound kerb at the stop line, arm over the inbound lanes, head facing the approaching cars
-      const sgn = end ? 1 : -1, side = end ? 1 : -1, [px, pz] = at(sStop + 0.2, side * (r.half + 1.3)), arm = Math.min(r.half * 0.8, 7.5);
-      parts.push({ kind: 'signal', x: px, z: pz, y: yAt(...at(sStop, side * (r.half - 0.5))), ax: -n[0] * side, az: -n[1] * side, arm, fx: -t[0] * sgn, fz: -t[1] * sgn });
+      const side = end ? 1 : -1, sP = angled ? lo(side * (r.half + 1.3)) : sStop;
+      const sgn = end ? 1 : -1, [px, pz] = at(sP + 0.2, side * (r.half + 1.3)), arm = Math.min(r.half * 0.8, 7.5);
+      parts.push({ kind: 'signal', x: px, z: pz, y: yAt(...at(angled ? lo(side * (r.half - 0.5)) : sStop, side * (r.half - 0.5))), ax: -n[0] * side, az: -n[1] * side, arm, fx: -t[0] * sgn, fz: -t[1] * sgn });
     }
     // street lamps on both kerbs every 30 m, kept off the crosswalks
     for (let s = sA + 8; s < sB - 4; s += 30) for (const side of [-1, 1]) {
@@ -554,7 +571,7 @@ function buildStreets(road, occupied) {
       const bounds = [0, ...r.lanes, r.half - 0.3];
       for (let k = 0; k + 1 < bounds.length; k++) for (const side of [-1, 1]) {
         const o = side * (bounds[k] + bounds[k + 1]) / 2;
-        for (let s = sA + 4 + entRand() * 20; s < sB - 4; s += 10 + entRand() * 45) {
+        for (let s = Math.max(sA, lo(o) + 0.4) + 4 + entRand() * 20; s < sB - 4; s += 10 + entRand() * 45) {
           const [x, z] = at(s, o);
           if (onRoad(s, o)) CAR_SLOTS.push({ x, z, y: yAt(x, z), hx: t[0] * side, hz: t[1] * side, wide: r.lanes.length > 0 });
         }
