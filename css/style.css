@@ -122,14 +122,43 @@ html[lang="zh"] .chap h3 { letter-spacing: 0; }
 .d-keys i { flex: none; width: 14px; height: 10px; border-radius: 2px; background: var(--c); }
 .d-keys i.dot { width: 10px; height: 10px; border-radius: 50%; margin: 0 2px; }
 .d-keys i.line { width: 22px; height: 4px; border-radius: 2px; }
-/* wide screens (class set by meiyuan.js): one page — caption left, map + collage top right, the six themes in a row below */
-.map-wide .cap-map { left: clamp(24px, 3vw, 56px); top: 84px; bottom: auto; width: clamp(240px, 19vw, 360px); }
-.map-wide .district { left: calc(clamp(24px, 3vw, 56px) + clamp(240px, 19vw, 360px) + 24px); right: 70px; top: auto; bottom: 18px;
+/* site & people: second page of the existing-conditions chapter */
+.people { position: absolute; inset: 0; background: var(--bg); opacity: 0; visibility: hidden; pointer-events: none;
+  display: flex; flex-direction: column; gap: clamp(10px, 1.6vh, 18px); padding: 68px clamp(60px, 6vw, 110px) 20px clamp(16px, 4vw, 64px); }
+.u-grid { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.u-grid figure { margin: 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+.u-grid figcaption { font-size: 12px; color: #5d5d61; border-top: 1px solid var(--line); padding-top: 6px; }
+/* four user groups 2 x 2, the eight programmes in a strip below */
+.u-users { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)) auto;
+  gap: clamp(10px, 2vh, 22px) clamp(20px, 3vw, 48px); }
+.u-row { min-height: 0; display: grid; grid-template-columns: auto 1fr; gap: clamp(12px, 1.4vw, 22px); align-items: center; border-top: 1px solid var(--line); padding-top: 10px; }
+.u-row img { height: 100%; max-height: 240px; aspect-ratio: 1; object-fit: cover; }
+.u-row strong { display: block; font-size: 17px; font-weight: 600; color: #ef3e6b; }
+.u-row p { margin: 4px 0 6px; font-size: 14px; line-height: 1.45; color: #3b3b3e; }
+.u-row em { display: block; font-style: normal; font-size: 12.5px; line-height: 1.4; color: #6d6d70; }
+.u-progs { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; }
+.u-progs figure { gap: 3px; }
+.u-progs img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.u-progs figcaption { border: 0; padding: 0; font-size: 10.5px; line-height: 1.2; }
+/* portfolio drawings after the 3D story */
+.drawings { max-width: 1600px; margin: 0 auto; padding: 14vh clamp(16px, 4vw, 64px) 0; display: grid; gap: 10vh; }
+.dw { margin: 0; }
+.dw img { display: block; width: 100%; height: auto; }
+.dw figcaption { display: flex; gap: 12px; align-items: baseline; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 14px; color: #3b3b3e; }
+.dw figcaption b { font-size: 11px; font-weight: 600; letter-spacing: .08em; color: #ef3e6b; }
+/* wide screens (class set by meiyuan.js): one page — left column: caption, then the six themes 2 x 3 below it;
+   right: the map + collage at full height (meiyuan.js fits it right of the column and sets the sheet's top under the caption) */
+.map-wide { --lp: clamp(24px, 3vw, 56px); --lw: clamp(320px, 26vw, 520px); }
+.map-wide .cap-map { left: var(--lp); top: 70px; bottom: auto; width: var(--lw); padding: 0; border-radius: 0;
+  background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.map-wide .cap-map h3 { font-size: 20px; margin-bottom: 6px; }
+.map-wide .cap-map p { font-size: 14px; line-height: 1.5; }
+.map-wide .district { left: var(--lp); width: var(--lw); right: auto; top: 300px; bottom: 16px;
   padding: 0; background: transparent; gap: 8px; }
-.map-wide .d-head { padding-bottom: 6px; }
-.map-wide .d-head h3 { font-size: 17px; }
-.map-wide .d-grid { flex: none; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: auto; gap: 10px clamp(10px, 1.2vw, 20px); }
-.map-wide .d-map { flex: none; width: min(100%, 24vh); }
+.map-wide .d-head { padding-bottom: 6px; gap: 4px 14px; }
+.map-wide .d-head h3 { font-size: 16px; }
+.map-wide .d-note { font-size: 11px; }
+.map-wide .d-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 8px 14px; }
 .map-wide .d-card figcaption { font-size: 12.5px; padding-top: 4px; }
 .map-wide .d-card .d-keys { grid-template-columns: 1fr 1fr; gap: 2px 8px; height: auto; }
 .map-wide .d-card .d-keys span { font-size: 10.5px; gap: 5px; line-height: 1.25; }
@@ -164,7 +193,8 @@ html[lang="zh"] .chap h3 { letter-spacing: 0; }
 html[lang="zh"] .cap-title h2 { letter-spacing: 0; }
 .cap-title .sub { color: var(--muted); font-size: clamp(14px, 1.4vw, 18px); }
 .triad { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 12px; }
-.triad li { display: grid; gap: 2px; }
+.triad li { display: grid; grid-template-columns: 64px 1fr; column-gap: 14px; row-gap: 2px; align-items: center; }
+.triad .tri-ico { grid-row: span 2; width: 64px; height: 40px; object-fit: contain; mix-blend-mode: multiply; }
 .triad b { color: var(--red); font-size: 14px; letter-spacing: .02em; }
 .triad span { font-size: 15px; color: #3b3b3e; }
 
@@ -210,6 +240,20 @@ html[lang="zh"] .cap-title h2 { letter-spacing: 0; }
   .d-card .d-keys span { font-size: 9.5px; gap: 4px; line-height: 1.2; }
   .d-card .d-keys i { width: 9px; height: 7px; }
   .d-card .d-keys i.dot { width: 7px; height: 7px; }
+  .people { padding: 58px 12px 12px; gap: 8px; }
+  .u-users { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(4, minmax(0, 1fr)) auto; gap: 6px; }
+  .u-row { gap: 10px; padding-top: 6px; }
+  .u-row img { max-height: 110px; }
+  .u-row strong { font-size: 14px; }
+  .u-row p { font-size: 12px; margin: 2px 0; }
+  .u-row em { font-size: 10.5px; }
+  .u-progs { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding-top: 4px; }
+  .u-progs figcaption { font-size: 9.5px; }
+  .u-grid figcaption { font-size: 10.5px; padding-top: 3px; }
+  .drawings { gap: 7vh; padding-top: 8vh; }
+  .dw figcaption { font-size: 13px; }
+  .triad li { grid-template-columns: 44px 1fr; column-gap: 10px; }
+  .triad .tri-ico { width: 44px; height: 28px; }
   .chap { left: 16px; right: 16px; top: auto; bottom: 20px; width: auto; padding: 14px 16px; }
   .chap h3 { font-size: 18px; margin-bottom: 10px; }
   .chap .d-steps { display: block; }
