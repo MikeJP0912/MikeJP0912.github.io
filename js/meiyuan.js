@@ -827,26 +827,31 @@ function treeShadows(list) {
 // Polyfork trees, placed from the axonometric plan (tree bases read off the drawing, mapped through its fitted view),
 // then each moved onto the nearest line where the paving changes in the final Rhino model (top outlines of the 铺地,
 // 人行道 and 地块 layers: curbs, the plot's border band, the edges of the lawn strips), at most 3 m away. The grove (f)
-// stands free, as drawn.
+// rings its lawn.
 const TREE_MODELS = { pit: 'tree-in-pit-grate-ea8010', broad: 'broad-canopy-shade-tree-e7c4a2', scholar: 'chinese-scholar-tree-059fce' };
 const TREES = [ // [model, scale, [[x, z], ...]]
-  // street trees on the curbs: north side, and across the south road
-  ['pit', 1.5, [[157.3,78.8],[129.1,77.8],[113.9,76.2],[97.9,74.4],[82.7,72.8],[66.8,71.1],[50.8,69.4],[34.9,67.7],[19.7,66],[3.7,64.3],
-    [-12.3,62.6],[-27.5,60.9],[-42.7,59.3],[-75.3,55.8],[-90.5,54.2],[-106.5,52.4],[-122.5,50.7],[-137.7,49.1],[-153.7,47.3]]],
-  ['pit', 1.5, [[157.3,-89],[139.9,-89.7],[36.6,-90.4],[0.9,-90.6],[-17.4,-90.7],[-53.1,-90.9],[-71.3,-91],[-88.1,-91.1],
+  // all the outer trees are one kind: the plot's ring, on the inner edge of its grey border band (Rhino 铺地 #23 / #18 /
+  // #19 / #6), and the street trees across the road
+  ['broad', 1.25, [
+    // +z side, corner to corner along the band's inner line (152.2,76.3) - (-152.8,43.4)
+    [154.4,74.1],[129.1,73.8],[113.9,72.2],[97.9,70.4],[82.7,68.8],[66.8,67.1],[50.8,65.4],[34.9,63.6],[19.7,62.0],[3.7,60.3],
+    [-12.3,58.6],[-27.5,56.9],[-42.7,55.3],[-75.3,51.8],[-90.5,50.1],[-106.5,48.4],[-122.5,46.7],[-137.7,45.0],[-154.5,40.8],
+    // -x side, inner line (-156.1,38.1) - (-138.3,-11.9), then on round the bay to the -z corner
+    [-150.8,23.3],[-147.1,12.7],[-143.5,2.7],[-140,-7.2],[-130.7,-33.5],[-122.8,-55.7],[-110.5,-75.6],
+    // -z side, inner line z -76.4
+    [-95.7,-76.3],[-79.7,-76.3],[-64.5,-76.3],[-49.3,-76.3],[-32.6,-76.3],[17.6,-76.4],[33.5,-76.4],[48.7,-76.4],[63.9,-76.4],
+    [80.7,-76.4],[112.6,-76.5],[127.8,-76.5],
+    // +x side, inner line (141.6,-72.9) - (147.4,-16.7) / (148.5,-6.3) - (156.6,71.9)
+    [141.7,-72],[142.8,-60.7],[144,-49.5],[145.2,-38.2],[146.3,-27],[147.4,-16.7],[148.7,-4.4],[149.9,6.9],[151,18.1],[152.2,29.4],
+    [153.4,40.7],[154.5,51.9],[155.7,63.2],
+    // across the -z road
+    [157.3,-89],[139.9,-89.7],[36.6,-90.4],[0.9,-90.6],[-17.4,-90.7],[-53.1,-90.9],[-71.3,-91],[-88.1,-91.1],
     [-122,-102.6],[-138.5,-104],[-154.9,-105.4],[-171.7,-106.8]]],
-  // the plot's border band: west side, south side, the east corner (e)
-  ['broad', 1.2, [[155.7,63.2],[154.5,51.9],[153.4,40.7],[152.2,29.4],[151,18.1],[149.9,6.9],[148.7,-4.4],[147.4,-16.7],[146.3,-27],
-    [145.2,-38.2],[144,-49.5],[142.8,-60.7],[141.7,-72]]],
-  ['broad', 1.3, [[127.8,-76.5],[112.6,-76.5],[80.7,-76.4],[63.9,-76.4],[48.7,-76.4],[33.5,-76.4],[17.6,-76.4],[-64.5,-76.3],
-    [-79.7,-76.3],[-95.7,-76.3],[-110.5,-75.6],[-122.8,-55.7],[-130.7,-33.5],
-    [-156.1,38.1],[-155.1,23.3],[-147.1,12.7],[-143.5,2.7],[-140,-7.2]]],
   // rows of narrow trees on the edges of the strip between buildings 1 and 2 (d) and of the one between 2 and 3
   ['pit', 1.3, [[45.6,50.3],[45.6,42.5],[45.6,34.6],[45.6,26.8],[45.6,19],[45.6,11.2],[33,50.3],[33,42.5],[33,34.6],[33,26.8],[33,19],
     [-21.8,35.6],[-21.8,27.6],[-21.8,16.1],[-21.8,5.8]]],
-  // the grove under the truss (f) and the court in front of building 10 (g)
-  ['scholar', 1.5, [[-34.1,-23.1],[-34.1,-37.7],[-41.7,-23.1],[-41.7,-37.7],[-49.3,-23.1],[-49.3,-37.7]]],
-  ['broad', 1.2, [[-32.6,-76.3],[-49.3,-76.3]]],
+  // the grove under the truss (f): a ring on the lawn's Rhino outline offset 3 m inward, corners plus about 7 m spacing
+  ['scholar', 0.75, [[-47.5,-41.2],[-40.6,-40.1],[-33.8,-39.1],[-33.8,-33.2],[-33.8,-27.3],[-40.6,-24.2],[-47.5,-21.0],[-47.5,-27.7],[-47.5,-34.5]]],
 ];
 // ---------- SOHO pastel glass: cut along the facade's own mullions / transoms / floor slabs, one colour per pane ----------
 const PASTELS = [[0.28, [0.96, 0.965, 0.955]], [0.45, [0.94, 0.62, 0.68]], [0.62, [0.55, 0.74, 0.90]],
