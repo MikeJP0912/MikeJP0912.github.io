@@ -28,6 +28,7 @@ export const TREE_KINDS = {
   pit: { height: 12, seeds: [41, 53, 67], o: {} },      // the rows between the buildings
   scholar: { height: 9, seeds: [71, 83, 97], o: {} },   // the grove: younger trees
 };
+export const TREE_OPACITY = 0.7; // the trees are drawn 70% opaque, so the buildings show through the crowns
 const merge = (a, b) => {
   const r = structuredClone(a);
   for (const [k, v] of Object.entries(b || {})) r[k] = v && typeof v === 'object' && !Array.isArray(v) ? merge(r[k] || {}, v) : v;
@@ -58,17 +59,20 @@ export const trees = {
   materials(loader) {
     const tex = (f, srgb) => { const t = loader.load('assets/textures/tree/' + f); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; };
     const barkMap = tex('tree_bark.webp', true), barkN = tex('tree_bark_n.webp', false);
-    const bark = new THREE.MeshStandardMaterial({ map: barkMap, normalMap: barkN, roughness: 0.9 });
+    const bark = new THREE.MeshStandardMaterial({ map: barkMap, normalMap: barkN, roughness: 0.9, transparent: true, opacity: TREE_OPACITY });
     const leafMap = tex('tree_leaves.webp', true); leafMap.wrapS = leafMap.wrapT = THREE.ClampToEdgeWrapping;
-    const leaves = new THREE.MeshStandardMaterial({ map: leafMap, color: 0xf6faee, vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.8 });
+    const leaves = new THREE.MeshStandardMaterial({ map: leafMap, color: 0xf6faee, vertexColors: true, alphaTest: 0.5 * TREE_OPACITY, side: THREE.DoubleSide, roughness: 0.8,
+      transparent: true, opacity: TREE_OPACITY });
     leaves.onBeforeCompile = sh => {
       // both faces keep the crown normal (no flip on the back face), and the alpha is lifted with the mip level so
-      // distant leaves don't thin out under the alpha test
+      // distant leaves don't thin out under the alpha test; a leaf that passes is drawn at the plain tree opacity
+      // (crisp edges, and the depth write keeps a crown one layer deep instead of stacking its cards)
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'))
         .replace('#include <alphatest_fragment>', `{ vec2 dx = dFdx(vMapUv) * 512.0, dy = dFdy(vMapUv) * 512.0;
           diffuseColor.a *= 1.0 + 0.25 * max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy)))); }
-          #include <alphatest_fragment>`);
+          #include <alphatest_fragment>
+          diffuseColor.a = opacity;`);
     };
     leaves.customProgramCacheKey = () => 'tree-leaves';
     return { bark, leaves };

@@ -10,7 +10,7 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeTextures } from './textures.js?v=7';
-import { trees, TREE_KINDS } from './trees.js?v=1';
+import { trees, TREE_KINDS } from './trees.js?v=2';
 
 const section = document.getElementById('meiyuan');
 const canvas = document.getElementById('meiyuanCanvas');
@@ -56,7 +56,7 @@ const MATS = {
   paving:      { tri: 'concrete', top: 'paving', mask: true },
   truss:       { color: 0xf1f0ec, rough: 0.45, metal: 0.15 },          // white painted steel (as in the Rhino views)
   canopy:      { color: 0x8c1d1d, rough: 0.5, metal: 0.3 },          // red steel arches (heritage group)
-  canopySkin:  { image: 'assets/textures/canopy.jpg', rough: 0.55 },   // the woven roof itself
+  canopySkin:  { image: 'assets/textures/canopy.jpg', rough: 0.55, opacity: 0.8 }, // the woven roof itself, 80% opaque
   ctx_city:    { tri: 'plaster', top: 'roofFlat', vcol: true },   // plain walls, no windows
   ctx_ground:  { tri: 'concrete', top: 'sidewalk' },
   ctx_sidewalk:{ tri: 'concrete', top: 'sidewalkTile', tint: 0xb4b0a8 }, // a shade darker than the plazas
@@ -335,7 +335,8 @@ function baseMaterial(key) {
     const t = imgLoader.load(spec.image, () => { needsRender = true; });
     t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.anisotropy = renderer.capabilities.getMaxAnisotropy();
-    return new THREE.MeshStandardMaterial({ map: t, roughness: spec.rough, side: THREE.DoubleSide });
+    return new THREE.MeshStandardMaterial({ map: t, roughness: spec.rough, side: THREE.DoubleSide,
+      ...(spec.opacity != null && { transparent: true, opacity: spec.opacity }) });
   }
   return new THREE.MeshStandardMaterial({ color: spec.color, roughness: spec.rough ?? 0.8, metalness: spec.metal ?? 0, side: THREE.DoubleSide });
 }
@@ -799,6 +800,7 @@ async function buildEntourage(occMeshes) {
     for (const im of [bark, leaves]) { // no hard shadow: a pale one is laid on the ground instead (treeShadows)
       im.castShadow = false; im.receiveShadow = true; im.computeBoundingSphere(); streetGroup.add(im);
     }
+    leaves.renderOrder = 1; // both see-through: the branches first, so they show faintly through the leaves
   }));
   treeShadows(treeLists.flat(2));
   needsRender = true;
@@ -1037,7 +1039,7 @@ loader.load('assets/models/meiyuan.glb', gltf => {
     const mesh = new THREE.Mesh(m.geometry, mat);
     mesh.userData.key = key;
     if (movedHeritage) mesh.userData.noTag = true;
-    mesh.castShadow = !mat.transparent;
+    mesh.castShadow = !mat.transparent || group === 'canopy'; // the see-through roof still shades the ground in full
     mesh.receiveShadow = true;
     m.updateWorldMatrix(true, false);
     mesh.applyMatrix4(m.matrixWorld);
