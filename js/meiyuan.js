@@ -195,6 +195,7 @@ renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false; // redrawn only when what casts the shadows changes: see shadowState()
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(HAZE, 700, 3400);
 const camera = new THREE.PerspectiveCamera(28, 1, 5, 9000);
@@ -713,11 +714,13 @@ async function buildEntourage(occMeshes) {
   };
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
   const D = new THREE.Object3D();
-  const place = (geo, list) => {
+  // cars and buses cast shadow-map shadows; people, benches and bikes don't (too small to read from the aerial views,
+  // and over a million triangles the shadow pass would otherwise draw again every time it updates)
+  const place = (geo, list, cast = true) => {
     if (!list.length) return null;
     const im = new THREE.InstancedMesh(geo, mat, list.length);
     list.forEach((p, i) => { D.position.set(p.x, p.y, p.z); D.rotation.set(0, p.ry, 0); D.scale.setScalar(p.s || 1); D.updateMatrix(); im.setMatrixAt(i, D.matrix); });
-    im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); streetGroup.add(im);
+    im.castShadow = cast; im.receiveShadow = true; im.computeBoundingSphere(); streetGroup.add(im);
     return im;
   };
   const furnKinds = Object.keys(ENT.furn);
@@ -751,7 +754,7 @@ async function buildEntourage(occMeshes) {
       peopleLists[k2].push({ x: s[0] + Math.cos(ry) * 0.8, y: s[1], z: s[2] - Math.sin(ry) * 0.8, ry: ry + (entRand() - 0.5) * 0.3 });
     }
   }
-  poses.forEach((g, i) => place(g, peopleLists[i]));
+  poses.forEach((g, i) => place(g, peopleLists[i], false));
   // street furniture on its regular slots along the sidewalks, only where the slot is open sidewalk / paving
   const furnLists = Object.fromEntries(furnKinds.map(k => [k, []]));
   for (const f of FURN_SLOTS) {
@@ -759,7 +762,7 @@ async function buildEntourage(occMeshes) {
     if (!free(gx, gz)) continue;
     furnLists[f.kind].push({ x: f.x, y: ground[gz * RW + gx], z: f.z, ry: Math.atan2(f.fx, f.fz) });
   }
-  furnKinds.forEach((k, i) => place(bakeAsset(furn[i].scene), furnLists[k]));
+  furnKinds.forEach((k, i) => place(bakeAsset(furn[i].scene), furnLists[k], false));
   // trees where the portfolio drawings have them (TREES, already on the Rhino paving lines); a base that is not on
   // open ground (against a wall) moves to the nearest open ground within 4 m, none further than that
   // the trees (trees.js): a few generated variants per kind, each tree one of them at random
@@ -1305,14 +1308,18 @@ if (!isSmall) {
     composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));
     const gtao = new GTAOPass(scene, camera, 1, 1);
-    gtao.updateGtaoMaterial({ radius: 6, distanceExponent: 1.4, thickness: 3, scale: 1.2, samples: 16 });
-    gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
+    // computed at half resolution with 8 samples (the denoise pass smooths it; it reads the same at a fraction of the
+    // cost), and from the buildings and ground only: the street entourage (cars, people, trees) is left out of it
+    const gtaoSize = gtao.setSize.bind(gtao);
+    gtao.setSize = (w, h) => gtaoSize(Math.ceil(w / 2), Math.ceil(h / 2));
+    gtao.updateGtaoMaterial({ radius: 6, distanceExponent: 1.4, thickness: 3, scale: 1.2, samples: 8 });
+    gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 8 });
     gtao.blendIntensity = 0.85;
     // the AO normal/depth pass draws with an override material that knows nothing of the truss reveal or the roof
     // growth, so it would darken the ground under the full truss / roof: leave them out while they are part-built
     const gtaoRender = gtao.render.bind(gtao);
     gtao.render = (...args) => {
-      const hide = [TRUSS_R.value < 1e4 && groups.truss, ROOF_GROW.value < 0.999 && groups.canopy].filter(g => g && g.visible);
+      const hide = [TRUSS_R.value < 1e4 && groups.truss, ROOF_GROW.value < 0.999 && groups.canopy, streetGroup].filter(g => g && g.visible);
       hide.forEach(g => { g.visible = false; });
       gtaoRender(...args);
       hide.forEach(g => { g.visible = true; });
@@ -1950,8 +1957,19 @@ function resize() {
   camera.updateProjectionMatrix();
   needsRender = true;
 }
+// the sun and its shadow camera are fixed, so the shadow map only needs redrawing when a caster moves, grows, is shown,
+// hidden or added: a layer lifting or exploding, the city sinking, the roof growing, the truss being revealed, the
+// street entourage coming and going, a model finishing loading. Camera moves alone reuse the last shadow map.
+let shadowKey = '';
+function shadowState() {
+  let k = `${ROOF_GROW.value.toFixed(4)}|${ROOF_BASE.value.toFixed(3)}|${TRUSS_R.value.toFixed(2)}|${streetGroup.visible}|${streetGroup.children.length}|${model.children.length}`;
+  for (const g of Object.values(groups)) k += `|${g.visible ? 1 : 0}${g.position.y.toFixed(3)},${g.scale.y.toFixed(4)},${g.children.length}`;
+  return k;
+}
 function draw() {
   if (mapCover || dwCover) return; // the location map / a drawing fully covers the 3D view
+  const sk = shadowState();
+  if (sk !== shadowKey) { shadowKey = sk; renderer.shadowMap.needsUpdate = true; }
   if (composer) composer.render(); else renderer.render(scene, camera);
 }
 window.addEventListener('scroll', () => { readScroll(); needsRender = true; }, { passive: true });
