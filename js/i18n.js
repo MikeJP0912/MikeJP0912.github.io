@@ -72,8 +72,7 @@ window.TAGS_EN = {
   const nodes = document.querySelectorAll('[data-i18n]');
   nodes.forEach(n => { window.I18N.en[n.dataset.i18n] = n.innerHTML; });
   Object.assign(window.I18N.en, window.TAGS_EN);
-  let lang = 'en';
-  try { lang = localStorage.getItem('lang') || (navigator.language || '').startsWith('zh') && 'zh' || 'en'; } catch (e) {}
+  let lang = 'en'; // every visit opens in English; the toggle switches for this visit
   window.t = key => (window.I18N[lang] && window.I18N[lang][key]) || window.I18N.en[key] || key;
   function apply() {
     document.documentElement.lang = lang;
@@ -88,7 +87,6 @@ window.TAGS_EN = {
   }
   document.getElementById('langToggle')?.addEventListener('click', () => {
     lang = lang === 'en' ? 'zh' : 'en';
-    try { localStorage.setItem('lang', lang); } catch (e) {}
     apply();
   });
   apply();
