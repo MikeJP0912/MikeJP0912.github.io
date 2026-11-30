@@ -313,7 +313,7 @@ function triplanar(spec) {
 }
 const imgLoader = new THREE.TextureLoader();
 // site ground: the masterplan PSD's paving layers (no shadows / linework / roofs), same crop as the colour layer
-const SITE_GROUND = imgLoader.load('assets/textures/meiyuan_ground.webp?v=6', () => { needsRender = true; });
+const SITE_GROUND = imgLoader.load('assets/textures/meiyuan_ground.webp?v=7', () => { needsRender = true; });
 SITE_GROUND.flipY = false; SITE_GROUND.colorSpace = THREE.SRGBColorSpace;
 SITE_GROUND.wrapS = SITE_GROUND.wrapT = THREE.ClampToEdgeWrapping;
 SITE_GROUND.anisotropy = renderer.capabilities.getMaxAnisotropy();
