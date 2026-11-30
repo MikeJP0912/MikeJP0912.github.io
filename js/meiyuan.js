@@ -1410,10 +1410,15 @@ function ribbon(pts, y, w, mat, head = 0) {
 }
 // generation logic: the three axes drawn on the ground (red, dashed, like the portfolio's diagram red)
 const axisGroup = new THREE.Group(); axisGroup.visible = false; scene.add(axisGroup);
+// All the lines below are measured from the model (Rhino layers 桁架 / 平台 and the building masses, in plan):
+// the truss's N-S arm is centred on x = AXIS_X; its diagonal arm on DIAG_Z(x) (the midline between its outer rails);
+// the lane between the heritage blocks and the art center (under its deck) is z -10.5..-2.5; the deck runs along
+// z -11..-2, narrowing to -7..-2 east of x 75, and turns south along SOHO on x 120..126.
+const DIAG_Z = x => (-31.75 - 0.4202 * x) / 0.9074;
 const AXES = [
   [[AXIS_X, -84], [AXIS_X, 60]],                       // north - south (the truss's N-S arm)
-  [[-140, 30.6], [6, -38.8]],                          // diagonal (the footbridge arm)
-  [[AXIS_X, -6], [150, -6]],                           // east - west programme axis (under the art-center deck)
+  [[-140, DIAG_Z(-140)], [6, DIAG_Z(6)]],              // diagonal (the truss's diagonal arm)
+  [[AXIS_X, -6.5], [150, -6.5]],                       // east - west programme axis (the lane under the art-center deck)
 ].map(pts => ribbon(pts, 1.25, 3.2, ribbonMat(0xef3e6b, { dash: 7, speed: 0.6 }), 7)); // depth-tested: lies on the ground, the truss and buildings stand over it
 AXES.forEach(m => { m.renderOrder = 30; axisGroup.add(m); });
 // circulation: drawn over the plan (no depth test), each family revealed in turn, then running
@@ -1424,12 +1429,20 @@ const CAR_LOOP = [[0, -85.75], [147.5, -85.75], [165.9, 97.2], [-179.4, 60.6], [
 const FLOWS = [
   { col: 0x7b8794, w: 3.2, opt: { dash: 6, speed: 1.4 }, head: 0, y: 2, paths: [
     rounded(CAR_LOOP, 14)] },
+  // pedestrian spine: the truss's diagonal and N-S arms, then east along the lane (its north half; the deck link
+  // takes the south half)
   { col: 0xef3e6b, w: 5, opt: { chev: 10, speed: 0.8 }, head: 9, y: 60, paths: [
-    [[-136, 29.4], [-62, -5.6]], [[AXIS_X, 58], [AXIS_X, -12]], [[AXIS_X, -14], [AXIS_X, -80]], [[-50, -9], [96, -9]]] },
+    [[-136, DIAG_Z(-136)], [-62, DIAG_Z(-62)]], [[AXIS_X, 58], [AXIS_X, -12]], [[AXIS_X, -14], [AXIS_X, -80]], [[-50, -9], [96, -9]]] },
+  // visitors: from the north onto the N-S arm; from the north-east down the lane between the heritage blocks and the
+  // shops (x 90..98), across under the deck and on south between the art center and SOHO (x 99..108.5); from the
+  // south up the lane between the gallery and the art center (x -31..-15.5); from the south-west on the diagonal's
+  // line; from the east to SOHO's east front (x 137)
   { col: 0xf7a823, w: 3.4, opt: { chev: 8, speed: 1 }, head: 8, y: 61, paths: [
-    [[AXIS_X, -104], [AXIS_X, -88]], [[98, -104], [98, -20], [98, 56]], [[-22, 84], [-22, 2]], [[-170, 48], [-140, 33]], [[176, -28], [146, -28]]] },
+    [[AXIS_X, -104], [AXIS_X, -88]], rounded([[91.5, -104], [91.5, -6], [103.75, -6], [103.75, 56]], 5), [[-23.25, 84], [-23.25, 2]],
+    [[-170, DIAG_Z(-170)], [-145, DIAG_Z(-145)]], [[176, -28], [145, -28]]] },
+  // elevated links: the deck from the art center (x -8) east to SOHO, then north and south along SOHO's deck to its ends
   { col: 0x2aa7df, w: 3.4, opt: { dash: 5, speed: 0.8 }, head: 7, y: 62, paths: [
-    [[-8, -3], [108, -3], [118, -3], [118, 28]], [[118, -3], [118, -48]]] },
+    [[-8, -4.5], [123, -4.5], [123, 24]], [[123, -4.5], [123, -44]]] },
 ].map(f => ({ ...f, meshes: f.paths.map(pts => {
   const m = ribbon(pts, f.y, f.w, ribbonMat(f.col, { ...f.opt, depthTest: false }), f.head); m.renderOrder = 30; flowGroup.add(m); return m;
 }) }));
