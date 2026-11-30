@@ -717,7 +717,7 @@ async function buildEntourage(occMeshes) {
   const place = (geo, list) => {
     if (!list.length) return;
     const im = new THREE.InstancedMesh(geo, mat, list.length);
-    list.forEach((p, i) => { D.position.set(p.x, p.y, p.z); D.rotation.set(0, p.ry, 0); D.updateMatrix(); im.setMatrixAt(i, D.matrix); });
+    list.forEach((p, i) => { D.position.set(p.x, p.y, p.z); D.rotation.set(0, p.ry, 0); D.scale.setScalar(p.s || 1); D.updateMatrix(); im.setMatrixAt(i, D.matrix); });
     im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); streetGroup.add(im);
   };
   const furnKinds = Object.keys(ENT.furn);
@@ -760,8 +760,44 @@ async function buildEntourage(occMeshes) {
     furnLists[f.kind].push({ x: f.x, y: ground[gz * RW + gx], z: f.z, ry: Math.atan2(f.fx, f.fz) });
   }
   furnKinds.forEach((k, i) => place(bakeAsset(furn[i].scene), furnLists[k]));
+  // trees where the portfolio drawings have them: read off the drawing, so a base that lands just off the paving
+  // (in the road, against a wall) moves to the nearest open ground within 4 m; none further than that
+  const treeGeos = await Promise.all(Object.values(TREE_MODELS).map(id => load(id).then(g => bakeAsset(g.scene))));
+  const treeLists = treeGeos.map(() => []), kinds = Object.keys(TREE_MODELS);
+  for (const [kind, scale, pts] of TREES) for (const [x, z] of pts) {
+    let best = null;
+    for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) {
+      const d = a * a + b * b, gx = Math.floor(x - RX0) + a, gz = Math.floor(z - RZ0) + b;
+      if (d <= 16 && (!best || d < best.d) && free(gx, gz)) best = { d, gx, gz };
+    }
+    if (!best) continue;
+    const { gx, gz } = best;
+    treeLists[kinds.indexOf(kind)].push({ x: RX0 + gx + 0.5, y: ground[gz * RW + gx], z: RZ0 + gz + 0.5, ry: entRand() * Math.PI * 2, s: scale * (0.9 + entRand() * 0.2) });
+  }
+  treeGeos.forEach((g, i) => place(g, treeLists[i]));
   needsRender = true;
 }
+// Polyfork trees, placed from the axonometric plan (tree bases read off the drawing, mapped through its fitted view)
+const TREE_MODELS = { pit: 'tree-in-pit-grate-ea8010', broad: 'broad-canopy-shade-tree-e7c4a2', scholar: 'chinese-scholar-tree-059fce' };
+const TREES = [ // [model, scale, [[x, z], ...]]
+  // street trees: north sidewalk, and across the south road
+  ['pit', 1.5, [[157.4,79],[129.3,76],[114.1,74.4],[98.1,72.7],[82.9,71.1],[67,69.4],[51,67.7],[35.1,66],[19.9,64.4],[3.9,62.7],
+    [-12.1,61],[-27.3,59.4],[-42.5,57.8],[-75.1,54.3],[-90.3,52.7],[-106.3,51],[-122.3,49.3],[-137.5,47.6],[-153.4,46]]],
+  ['pit', 1.5, [[157.4,-92.5],[139.9,-92.5],[36.6,-92.5],[0.9,-92.5],[-17.4,-92.5],[-53.1,-92.5],[-71.3,-92.5],[-88.1,-92.5],
+    [-122.3,-105.5],[-139,-105.5],[-154.9,-105.5],[-171.7,-105.5]]],
+  // the plot's edges: the west planting strip, the south edge, the east corner (e)
+  ['broad', 1.2, [[157.4,63],[156.1,51.7],[154.8,40.5],[153.4,29.3],[152.1,18],[150.8,6.8],[149.4,-4.5],[148.1,-15.7],[146.8,-27],
+    [145.5,-38.2],[144.1,-49.5],[142.8,-60.7],[141.5,-72]]],
+  ['broad', 1.3, [[127.8,-74.9],[112.6,-74.9],[80.7,-74.9],[63.9,-74.9],[48.7,-74.9],[33.5,-74.9],[17.6,-74.9],[-64.5,-74.5],
+    [-79.7,-74.5],[-95.7,-74.5],[-110.1,-74.5],[-124.5,-56.3],[-131.4,-33.8],
+    [-158,37.6],[-153.4,23.9],[-148.9,12.1],[-144.3,2.4],[-140.5,-7.4]]],
+  // rows of narrow trees between buildings 1 and 2 (d) and between 2 and 3
+  ['pit', 1.3, [[46.5,50.3],[46.5,42.5],[46.5,34.6],[46.5,26.8],[46.5,19],[46.5,11.2],[32,50.3],[32,42.5],[32,34.6],[32,26.8],[32,19],
+    [-18.9,35.6],[-18.9,25.8],[-18.9,16.1],[-18.9,6.3]]],
+  // the grove under the truss (f) and the court in front of building 10 (g)
+  ['scholar', 1.5, [[-34.1,-23.1],[-34.1,-37.7],[-41.7,-23.1],[-41.7,-37.7],[-49.3,-23.1],[-49.3,-37.7]]],
+  ['broad', 1.2, [[-32.6,-75.5],[-49.3,-75.5]]],
+];
 // ---------- SOHO pastel glass: cut along the facade's own mullions / transoms / floor slabs, one colour per pane ----------
 const PASTELS = [[0.28, [0.96, 0.965, 0.955]], [0.45, [0.94, 0.62, 0.68]], [0.62, [0.55, 0.74, 0.90]],
   [0.78, [0.70, 0.85, 0.55]], [0.90, [0.96, 0.86, 0.50]], [1.01, [0.78, 0.70, 0.90]]];
@@ -937,7 +973,8 @@ loader.load('assets/models/meiyuan.glb', gltf => {
   }
   captureRestBoxes();
   buildEntourage(occMeshes).catch(err => console.warn('entourage', err));
-  // no trees (street trees removed on request; buildTrees() and meiyuan_trees.json are kept if they come back)
+  // trees: the Polyfork ones placed after the drawings, in buildEntourage (the old generated street trees, buildTrees() and
+  // meiyuan_trees.json, stay off)
   loadingEl.classList.add('done');
   resize();
   needsRender = true;
@@ -1402,23 +1439,29 @@ function viewAt(p) {
 }
 const cameraAt = p => placeCamera(viewAt(p));
 // cut: how far in front of the target (toward the camera) the view starts; back: how far behind it it ends
-function placeCamera({ yaw, pitch, dist, tgt, cut = dist + 400, back = 9000 - dist }) {
-  const k0 = Math.tan(THREE.MathUtils.degToRad(baseFov / 2)), k1 = Math.tan(THREE.MathUtils.degToRad(0.3));
+// k: tan of half the vertical fov. The story is a parallel (axonometric) projection: by default a near-orthographic
+// view (fov 0.6 deg, camera pulled far back, framing kept); a larger k is a real perspective with the same framing
+// at the target. shift: lens shift of the principal point in NDC (two-point perspective: level camera, verticals
+// stay vertical, the horizon sits off-centre)
+const K_ORTHO = Math.tan(THREE.MathUtils.degToRad(0.3));
+function placeCamera({ yaw, pitch, dist, tgt, cut = dist + 400, back = 9000 - dist, k = K_ORTHO, shift = null }) {
+  const k0 = Math.tan(THREE.MathUtils.degToRad(baseFov / 2));
   const dir = new THREE.Vector3(Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch), Math.cos(pitch) * Math.cos(yaw));
   frameHalfH = dist * k0;
-  // plan views: dolly-zoom to a near-orthographic view (fov -> 0.6 deg, camera pulls back, framing kept)
-  // the whole story is a parallel (axonometric) projection: no perspective anywhere
-  const o = 1;
-  const k = Math.exp(Math.log(k0) + (Math.log(k1) - Math.log(k0)) * o);
   const extra = dist * k0 / k - dist;
   dist += extra;
   camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(k));
   camera.near = Math.max(5, dist - cut);
   camera.far = dist + back;
   camera.updateProjectionMatrix();
-  scene.fog.near = 850 + extra + o * dist; scene.fog.far = 3700 + extra + o * dist; // no haze in plan views
+  if (shift) {
+    camera.projectionMatrix.elements[8] -= shift[0]; camera.projectionMatrix.elements[9] -= shift[1];
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+  }
+  scene.fog.near = 850 + extra + dist; scene.fog.far = 3700 + extra + dist; // no haze in plan views
   camera.position.copy(tgt).addScaledVector(dir, dist);
-  camera.up.set(-Math.sin(yaw), 0, -Math.cos(yaw)); // horizontal "forward": same as world-up for a tilted view, still defined looking straight down
+  // the camera's own up: world-up tipped back by the pitch (horizontal "forward" when looking straight down)
+  camera.up.set(-Math.sin(pitch) * Math.sin(yaw), Math.cos(pitch), -Math.sin(pitch) * Math.cos(yaw));
   camera.lookAt(tgt);
   camera.updateMatrixWorld(); // labels project with this frame's camera, not the previous one
 }
@@ -1509,8 +1552,12 @@ function updatePeople(tl) {
 const DRAWINGS = [
   { W: 3000, H: 1725, yaw: 180, pitch: 51, s: 6.5788, ox: 1555.68, oy: 805.6 },                                       // axonometric plan (from the north)
   { W: 3000, H: 1193, yaw: -42.9, pitch: 45.7, s: 4.2898, ox: 1438.45, oy: 775.64, lift: { truss: 40, canopy: 118 } }, // axonometric
-  // elevation from the north: level (the far ground stays a line), the city in front and the far filler blocks cut away
-  { W: 3200, H: 950, yaw: 180, pitch: 0.1, s: 9.71, ox: 1668.1, oy: 863.6, cut: 100, back: 450 },
+  // elevation from the north, a two-point perspective (level camera, verticals vertical): solved from the canopy
+  // peaks, the hall front and the SOHO / hotel tower tops (9 px rms). persp = camera position, yaw, focal length and
+  // principal point in drawing px; depth = how far ahead the turn pivots (the canopy front); the city in front and
+  // the far filler blocks cut away
+  { W: 3200, H: 950, persp: { C: [13.58, 27.78, -309.67], yaw: 180.967, F: 2620.8, cx: 1582.6, cy: 566.9 }, depth: 234,
+    cut: 40, back: 450 },
 ];
 const dwEl = document.getElementById('meiyuanDrawings');
 const dwFigs = dwEl ? [...dwEl.querySelectorAll('figure')] : [];
@@ -1525,21 +1572,31 @@ function dwRect(d, w, h) {
 // the camera that shows the model exactly as drawing d sits in dwRect
 function dwView(d) {
   const w = canvas.clientWidth, h = canvas.clientHeight, { S, x, y } = dwRect(d, w, h);
+  const k0 = Math.tan(THREE.MathUtils.degToRad(baseFov / 2));
+  if (d.persp) {
+    const p = d.persp, yaw = THREE.MathUtils.degToRad(p.yaw), k = h / 2 / (S * p.F);
+    const tgt = new THREE.Vector3(...p.C).add(new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)).multiplyScalar(d.depth));
+    const shift = [(x + S * p.cx - w / 2) / (w / 2), (h / 2 - y - S * p.cy) / (h / 2)];
+    return { yaw, pitch: 0, dist: d.depth * k / k0, tgt, k, shift, cut: d.cut, back: d.back };
+  }
   const F = S * d.s, sx = x + S * d.ox, sy = y + S * d.oy; // screen px per metre, screen position of the world origin
   const yaw = THREE.MathUtils.degToRad(d.yaw), pitch = THREE.MathUtils.degToRad(d.pitch);
   const fwd = new THREE.Vector3(-Math.cos(pitch) * Math.sin(yaw), -Math.sin(pitch), -Math.cos(pitch) * Math.cos(yaw));
   const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw))).normalize();
   const up = new THREE.Vector3().crossVectors(right, fwd);
   const tgt = right.multiplyScalar((w / 2 - sx) / F).add(up.multiplyScalar((sy - h / 2) / F));
-  const dist = h / (2 * F) / Math.tan(THREE.MathUtils.degToRad(baseFov / 2));
+  const dist = h / (2 * F) / k0;
   return { yaw, pitch, dist, tgt, cut: d.cut ?? dist + 400, back: d.back ?? 9000 - dist };
 }
 function mixView(a, b, m) {
   let dy = b.yaw - a.yaw; dy -= Math.round(dy / (2 * Math.PI)) * 2 * Math.PI;
   const ca = a.cut ?? a.dist + 400, cb = b.cut ?? b.dist + 400, ba = a.back ?? 9000 - a.dist, bb = b.back ?? 9000 - b.dist;
+  const lg = (u, v) => Math.exp(Math.log(u) + (Math.log(v) - Math.log(u)) * m);
+  const sa = a.shift || [0, 0], sb = b.shift || [0, 0];
   return { yaw: a.yaw + dy * m, pitch: a.pitch + (b.pitch - a.pitch) * m,
-    dist: Math.exp(Math.log(a.dist) + (Math.log(b.dist) - Math.log(a.dist)) * m), tgt: a.tgt.clone().lerp(b.tgt, m),
-    cut: ca + (cb - ca) * m, back: Math.exp(Math.log(ba) + (Math.log(bb) - Math.log(ba)) * m) };
+    dist: lg(a.dist, b.dist), tgt: a.tgt.clone().lerp(b.tgt, m),
+    cut: ca + (cb - ca) * m, back: lg(ba, bb), k: lg(a.k ?? K_ORTHO, b.k ?? K_ORTHO),
+    shift: [sa[0] + (sb[0] - sa[0]) * m, sa[1] + (sb[1] - sa[1]) * m] };
 }
 const dwPart = t => { const x = Math.min(DRAWINGS.length - 1e-6, t * DRAWINGS.length), i = Math.floor(x); return [i, x - i]; };
 const dwCamera = t => {
