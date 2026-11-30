@@ -291,15 +291,10 @@ function triplanar(spec) {
         vec3 sz = texture2D(triSide, vTriPos.xy * triSideScale).rgb;
         vec3 sy = texture2D(triTop, vTriPos.xz * triTopScale).rgb;
         ${spec.mask ? `{
-          // masterplan colour layer -> model (crop origin (2300, 700), crop size 5100 x 2600 masterplan px).
-          // The final Rhino model is not a uniform scale of the masterplan drawing (the west axis strip is wider, the
-          // pool zone narrower, the whole west part ~6 m further east), so x goes through a piecewise-linear map
-          // fitted to the model's paving edges: site outline + sidewalks, axis strips, pool, lawns.
-          float kx[10] = float[10](-170.0, -110.0, -61.5, -50.5, -31.0, -22.0, 0.0, 55.0, 110.0, 170.0);
-          float km[10] = float[10](2100.0, 3039.1, 3798.2, 3936.5, 4276.5, 4422.2, 4890.2, 5651.7, 6491.0, 7431.5);
-          float mpx = km[0] + (vTriPos.x - kx[0]) * (km[1] - km[0]) / (kx[1] - kx[0]);
-          for (int i = 1; i < 9; i++) if (vTriPos.x > kx[i]) mpx = km[i] + (vTriPos.x - kx[i]) * (km[i + 1] - km[i]) / (kx[i + 1] - kx[i]);
-          vec2 muv = vec2((mpx - 2300.0) / 5100.0, (1989.07 + vTriPos.z * 15.7125 - 700.0) / 2600.0);
+          // the masterplan's paving layers, already resampled onto the model's own ground plan: the texture spans
+          // x -157.222 .. 167.990, z -82.041 .. 83.432 (m) linearly, warped so its paving edges sit on the final
+          // Rhino 铺地 / 人行道 lines
+          vec2 muv = vec2((vTriPos.x + 157.222) / 325.212, (vTriPos.z + 82.041) / 165.473);
           float inb = step(0.0, muv.x) * step(muv.x, 1.0) * step(0.0, muv.y) * step(muv.y, 1.0);
           // ground materials straight from the masterplan (paving, terrazzo rings, blue tiles, water, lawns)
           sy = mix(sy, texture2D(triSite, muv).rgb, inb);
@@ -313,7 +308,7 @@ function triplanar(spec) {
 }
 const imgLoader = new THREE.TextureLoader();
 // site ground: the masterplan PSD's paving layers (no shadows / linework / roofs), same crop as the colour layer
-const SITE_GROUND = imgLoader.load('assets/textures/meiyuan_ground.webp?v=7', () => { needsRender = true; });
+const SITE_GROUND = imgLoader.load('assets/textures/meiyuan_ground.webp?v=8', () => { needsRender = true; });
 SITE_GROUND.flipY = false; SITE_GROUND.colorSpace = THREE.SRGBColorSpace;
 SITE_GROUND.wrapS = SITE_GROUND.wrapT = THREE.ClampToEdgeWrapping;
 SITE_GROUND.anisotropy = renderer.capabilities.getMaxAnisotropy();
