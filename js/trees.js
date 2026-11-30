@@ -5,23 +5,25 @@ import * as THREE from 'three';
 import { generateTree } from './vendor/ez-tree.js?v=2';
 
 const BASE = { // EZ-Tree options shared by every tree; units are EZ-Tree's, scaled to metres afterwards
+  // kept as light as reads well from the aerial views (the trees are never seen up close): a trunk and one ring of
+  // bark-covered branches, a second level that only places the leaves, and few, large leaf cards
   type: 'deciduous',
   branch: {
-    levels: 3,
-    barkLevels: 2, // the level-3 twigs only carry the leaves: no bark for them (they are too thin to see), ~60% of the bark
-    angle: { 1: 30, 2: 34, 3: 30 },
-    children: { 0: 9, 1: 3, 2: 3 },
+    levels: 2,
+    barkLevels: 1, // the level-2 branches only carry the leaves: no bark for them
+    angle: { 1: 26, 2: 34 },
+    children: { 0: 9, 1: 4 },
     force: { direction: { x: 0, y: 1, z: 0 }, strength: 0.02 },
-    gnarliness: { 0: 0.01, 1: 0.08, 2: 0.12, 3: 0.06 },
-    length: { 0: 30, 1: 8, 2: 4.5, 3: 2 },
-    radius: { 0: 0.8, 1: 0.5, 2: 0.6, 3: 0.7 },
-    sections: { 0: 14, 1: 6, 2: 4, 3: 3 },
-    segments: { 0: 8, 1: 4, 2: 3, 3: 3 },
-    start: { 1: 0.35, 2: 0.2, 3: 0.2 },
-    taper: { 0: 0.85, 1: 0.7, 2: 0.7, 3: 0.8 },
-    twist: { 0: 0, 1: 0, 2: 0, 3: 0 },
+    gnarliness: { 0: 0.01, 1: 0.08, 2: 0.12 },
+    length: { 0: 30, 1: 7.5, 2: 4.5 },
+    radius: { 0: 0.8, 1: 0.5, 2: 0.6 },
+    sections: { 0: 6, 1: 3, 2: 2 },
+    segments: { 0: 5, 1: 3, 2: 3 },
+    start: { 1: 0.35, 2: 0.2 },
+    taper: { 0: 0.85, 1: 0.7, 2: 0.7 },
+    twist: { 0: 0, 1: 0, 2: 0 },
   },
-  leaves: { billboard: 'single', angle: 35, count: 7, start: 0.2, size: 2.6, sizeVariance: 0.35 },
+  leaves: { billboard: 'single', angle: 35, count: 4, start: 0.15, size: 4.6, sizeVariance: 0.3 },
 };
 // per kind: overall height (m) and option overrides
 export const TREE_KINDS = {
