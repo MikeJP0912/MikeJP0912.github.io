@@ -61,7 +61,7 @@ window.I18N = {
     'z.hotel': '酒店 — 会议酒店', 'z.soho': '办公 — SOHO 综合体', 'z.public': '公共 — 屋顶与连廊桁架',
     // circulation (流线分析)
     'f.eyebrow': '流线分析', 'f.title': '人们如何穿行场地',
-    'f.car': '机动车留在外围道路', 'f.axis': '沿桁架的步行主轴', 'f.visit': '来自周边历史景点的游客流线', 'f.link': '高架连廊：SOHO · 艺术中心 · 美术馆',
+    'f.car': '机动车：外围道路 · 酒店落客区 · 车库入口', 'f.axis': '沿桁架的步行主轴', 'f.visit': '来自周边历史景点的游客流线', 'f.link': '高架连廊：SOHO · 艺术中心 · 美术馆',
   },
 };
 window.TAGS_EN = {

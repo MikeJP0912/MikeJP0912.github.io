@@ -109,9 +109,9 @@ const EDGE_GROUPS = new Set(['heritage', 'museum', 'gallery', 'hotel', 'soho', '
 const edgeLines = [];
 
 // ---------- explode: vertical, in place ----------
-// The site plots (paving, parcels, ground) never move; each layer of the design rises above its own plot:
-// heritage fabric -> new buildings -> truss -> woven roof. Groups come from the portfolio's exploded file.
-const EXPLODE_Y = { heritage: 10, museum: 45, gallery: 45, hotel: 45, soho: 45, truss: 95, canopy: 130 };
+// The site plots (paving, parcels, ground) and the buildings never move; the truss and the woven roof rise above
+// them. Groups come from the portfolio's exploded file.
+const EXPLODE_Y = { truss: 95, canopy: 130 }; // the buildings stay on the ground; only the truss and the roof rise
 const LIFT = { truss: 40, canopy: 62 }; // first beat: roof and truss lift off together
 const GROUND_KEYS = new Set(['paving', 'ctx_ground', 'ctx_sidewalk', 'ctx_road']); // stay put, never fade
 
@@ -1459,12 +1459,20 @@ const flowGroup = new THREE.Group(); flowGroup.visible = false; scene.add(flowGr
 // north z = -85.75, south z = 79.65 + 0.106 x, east x = 156.5 + 0.105 z, west x = -159.05 - 0.335 z (corners = their crossings)
 const CAR_LOOP = [[0, -85.75], [147.5, -85.75], [165.9, 97.2], [-179.4, 60.6], [-130.3, -85.75], [0, -85.75]];
 const FLOWS = [
-  { col: 0x7b8794, w: 3.2, opt: { dash: 6, speed: 1.4 }, head: 0, y: 2, paths: [
-    rounded(CAR_LOOP, 14)] },
+  // + the hotel drop-off: the U-shaped drive off the west road around the planted island, along the hotel's west
+  //   front (in from the northbound lane by the south arm z -16, out by the north arm z -43.5; lane x = -155.5 - 0.335 z)
+  // + the garage entrance: from the north road's eastbound lane through the curb cut at x 0 into the ramp housing
+  //   under the west end of the northern heritage block (model: context / garage, x -2.3..3.4, z -75..-66)
+  { col: 0xb4bec8, w: 3.4, opt: { dash: 6, speed: 1.4 }, head: 0, y: 2, paths: [ // light grey: reads on the asphalt
+    rounded(CAR_LOOP, 14),
+    { pts: rounded([[-156.2, 2], [-150.1, -16], [-112, -16], [-112, -43.5], [-140.9, -43.5], [-136.2, -57.5]], 5), head: 6 },
+    { pts: rounded([[-14, -82.5], [0.5, -82.5], [0.5, -67]], 5), head: 6 }] },
   // pedestrian spine: the truss's diagonal and N-S arms, then east along the lane (its north half; the deck link
   // takes the south half)
+  // (the diagonal and the southern N-S run end at the crossing without a head: the spine carries on through it)
   { col: 0xef3e6b, w: 5, opt: { chev: 10, speed: 0.8 }, head: 9, y: 60, paths: [
-    [[-136, DIAG_Z(-136)], [-62, DIAG_Z(-62)]], [[AXIS_X, 58], [AXIS_X, -12]], [[AXIS_X, -14], [AXIS_X, -80]], [[-50, -9], [96, -9]]] },
+    { pts: [[-136, DIAG_Z(-136)], [-62, DIAG_Z(-62)]], head: 0 }, { pts: [[AXIS_X, 58], [AXIS_X, -12]], head: 0 },
+    [[AXIS_X, -14], [AXIS_X, -80]], [[-50, -9], [96, -9]]] },
   // visitors: from the north onto the N-S arm; from the north-east down the lane between the heritage blocks and the
   // shops (x 90..98), across under the deck and on south between the art center and SOHO (x 99..108.5); from the
   // south up the lane between the gallery and the art center (x -31..-15.5); from the south-west on the diagonal's
@@ -1475,8 +1483,9 @@ const FLOWS = [
   // elevated links: the deck from the art center (x -8) east to SOHO, then north and south along SOHO's deck to its ends
   { col: 0x2aa7df, w: 3.4, opt: { dash: 5, speed: 0.8 }, head: 7, y: 62, paths: [
     [[-8, -4.5], [123, -4.5], [123, 24]], [[123, -4.5], [123, -44]]] },
-].map(f => ({ ...f, meshes: f.paths.map(pts => {
-  const m = ribbon(pts, f.y, f.w, ribbonMat(f.col, { ...f.opt, depthTest: false }), f.head); m.renderOrder = 30; flowGroup.add(m); return m;
+].map(f => ({ ...f, meshes: f.paths.map(p => {
+  const [pts, head] = p.pts ? [p.pts, p.head] : [p, f.head]; // a path may override the family's arrow head
+  const m = ribbon(pts, f.y, f.w, ribbonMat(f.col, { ...f.opt, depthTest: false }), head); m.renderOrder = 30; flowGroup.add(m); return m;
 }) }));
 
 // ---------- camera keyframes (p = section progress 0..1) ----------
@@ -1485,6 +1494,7 @@ const FLOWS = [
 // location map at the same scale -> 0.14-0.33 map zooms out, its layers appear, zooms back -> 0.33-0.36 back to 3D
 // -> 0.36-0.42 tilt down -> 0.42-1.00 the model story (lift, explode, close-up, masterplan).
 const PLAN = [0.0, 1.0, 0.0001];
+const VIEW = [-1.3, 1.55, 1.0]; // heading ~-52 deg (from the south, toward the west), ~43 deg down
 const KEYS = [
   // opening axonometric: 35° down from the south-west, no perspective; framed close on the site (fit margin m),
   // site sits below the title, the city above it fades into the page
@@ -1494,12 +1504,13 @@ const KEYS = [
   { p: 0.29,   dir: PLAN, dist: 700,  tgt: [0, 0, 0] },  // under the map / district sheet: already at the plan the sheet zooms into
   { p: 0.36,   dir: PLAN, dist: 700,  tgt: [0, 0, 0] },
   // model story: distance comes from the fit; m > 0.9 trims the side margins (the fit box is conservative)
-  { p: 0.42,   dir: [-1.0, 1.05, 1.3], dist: 100, tgt: [0, 12, 0], m: 1.124, ox: 0.07 },  // aerial: the whole site in view, left margin trimmed
-  // steeper views while lifted / exploded, so the heritage buildings under the roof and behind the museum stay visible
-  { p: 0.555,  dir: [-1.3, 1.55, 1.0], dist: 100, tgt: [0, 40, 0], m: 1.4 },
-  { p: 0.6425, dir: [-1.0, 1.6, 1.2], dist: 100, tgt: [0, 75, 0], m: 1.4 },
-  { p: 0.738,  dir: [-0.75, 1.6, 1.35], dist: 100, tgt: [0, 75, 0], m: 1.2 },
-  { p: 0.841,  dir: [-1.35, 0.75, 0.85], dist: 100, tgt: [10, 14, 0], m: 1.5 }, // close-up (axonometric: framed by the fit margin)
+  // the whole model part keeps ONE heading and tilt (VIEW: the generation-logic view), only the framing changes,
+  // so the model never swings left and right between scenes; the close-up keeps the heading, lower down
+  { p: 0.42,   dir: VIEW, dist: 100, tgt: [0, 12, 0], m: 1.124, ox: 0.07 },  // aerial: the whole site in view, left margin trimmed
+  { p: 0.555,  dir: VIEW, dist: 100, tgt: [0, 40, 0], m: 1.4 },
+  { p: 0.6425, dir: VIEW, dist: 100, tgt: [0, 75, 0], m: 1.4 },
+  { p: 0.738,  dir: VIEW, dist: 100, tgt: [0, 75, 0], m: 1.2 },
+  { p: 0.841,  dir: [-1.3, 0.77, 1.0], dist: 100, tgt: [10, 14, 0], m: 1.5 }, // close-up (axonometric: framed by the fit margin)
   { p: 0.944,  dir: PLAN, dist: 640, tgt: [0, 0, 0] },
   { p: 1.00,   dir: PLAN, dist: 600, tgt: [0, 0, 0] },
 ];
@@ -1618,7 +1629,7 @@ const CHAPTERS = [
   { id: 'district', at: 0.29,  len: 0.20, stops: [0.28, 0.8] }, // 0-0.5 the six themes, 0.5-1 site & people
   { id: 'roofgen',  at: 0.54,  len: 0.15, stops: [0.29, 0.57, 0.90] }, // each stop: that step finished, its label still on
   { id: 'zoning',   at: 0.69,  len: 0.10, stops: [0.84] },
-  { id: 'flow',     at: 0.975, len: 0.15, stops: [0.27, 0.45, 0.63, 0.86] },
+  { id: 'flow',     at: 0.975, len: 0.08, stops: [0.6] }, // all four families drawn together
   { id: 'drawings', at: 1,     len: 0.45, stops: [0.26, 0.593, 0.95] }, // the story's tail: three portfolio drawings, one per third
 ];
 const TOTAL = 1 + CHAPTERS.reduce((s, c) => s + c.len, 0);
@@ -1797,7 +1808,7 @@ function updateChapters(tl) {
     if (groups.canopy) groups.canopy.visible = roof > 0 || collapse < 1;
     axisGroup.visible = true;
     AXES.forEach(m => {
-      m.material.uniforms.uReveal.value = ramp(axes, m.axis * 0.25, m.axis * 0.25 + 0.5);
+      m.material.uniforms.uReveal.value = axes; // all three axes together
       m.material.uniforms.uOpacity.value = (1 - ramp(t, 0.92, 1)) * 0.95;
     });
     const fade = ramp(t, 0.04, 0.1) * (1 - ramp(t, 0.31, 0.35));
@@ -1818,14 +1829,14 @@ function updateChapters(tl) {
     for (const u of ZONE_UNIS[k] || []) u.value = v;
     chapEls.zoning?.querySelector(`[data-g="${k}"]`)?.classList.toggle('on', v > 0.5);
   });
-  // circulation: vehicles, spine, visitor routes, elevated links drawn in turn, then all keep running
+  // circulation: vehicles, spine, visitor routes, elevated links all drawn at once, then keep running
   const f = chapterIn(tl, 'flow');
   showChap('flow', f);
   flowGroup.visible = f > 0.001;
   if (f > 0.001) {
     const keys = chapEls.flow?.querySelectorAll('.f-keys span') || [];
     FLOWS.forEach((fl, i) => {
-      const r = ramp(tl.t, 0.08 + i * 0.18, 0.24 + i * 0.18);
+      const r = ramp(tl.t, 0.08, 0.45);
       fl.meshes.forEach(m => { m.material.uniforms.uReveal.value = r; m.material.uniforms.uOpacity.value = f * 0.95; });
       keys[i]?.classList.toggle('on', r > 0.3);
     });
@@ -2016,16 +2027,17 @@ let tween = null;
 const scrollForP = p => section.offsetTop + p * (section.offsetHeight - window.innerHeight);
 const easeIO = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const nextStop = () => STOPS.find(s => s > target + 0.004);
-function glideTo(pn) {
+function glideTo(pn, dur) {
   // slow, deliberate glide: ~4.5-11 s per scene
-  tween = { y0: window.scrollY, y1: scrollForP(pn), t0: performance.now(), dur: reduced ? 0 : Math.min(11000, 4500 + 17500 * Math.abs(pn - target)) };
+  tween = { y0: window.scrollY, y1: scrollForP(pn), t0: performance.now(), dur: reduced ? 0 : dur ?? Math.min(11000, 4500 + 17500 * Math.abs(pn - target)) };
 }
 const nextBtn = document.getElementById('meiyuanNext'), prevBtn = document.getElementById('meiyuanPrev');
+// wide screens: no stop on the map alone, the arrow goes straight to the map with the six district themes beside it
+const activeStops = () => mapWide ? STOPS.filter(s => s !== STOP_MAP) : STOPS;
 function step(dir) {
   // during a glide another click skips on to the scene after (or before) it
   const from = tween ? tween.p1 : target;
-  // wide screens: no stop on the map alone, the arrow goes straight to the map with the six district themes beside it
-  const stops = mapWide ? STOPS.filter(s => s !== STOP_MAP) : STOPS;
+  const stops = activeStops();
   const n = dir > 0 ? stops.find(s => s > from + 0.004) : [...stops].reverse().find(s => s < from - 0.004);
   if (n === undefined) {
     tween = null;
@@ -2037,10 +2049,39 @@ function step(dir) {
 if (nextBtn) nextBtn.addEventListener('click', () => step(1));
 if (prevBtn) prevBtn.addEventListener('click', () => step(-1));
 // any manual scroll input takes over from a running glide
-const cancelGlide = () => { tween = null; };
+let lastInput = 0, touching = false, scrollDir = 0, lastTarget = target;
+const cancelGlide = () => { tween = null; lastInput = performance.now(); };
 window.addEventListener('wheel', cancelGlide, { passive: true });
-window.addEventListener('touchstart', cancelGlide, { passive: true });
+window.addEventListener('touchstart', () => { touching = true; cancelGlide(); }, { passive: true });
+window.addEventListener('touchend', () => { touching = false; lastInput = performance.now(); }, { passive: true });
+window.addEventListener('touchcancel', () => { touching = false; }, { passive: true });
+// dragging the scrollbar: no snapping while the mouse button is held
+window.addEventListener('mousedown', e => { if (e.target === document.documentElement) touching = true; });
+window.addEventListener('mouseup', () => { if (touching) { touching = false; lastInput = performance.now(); } });
 window.addEventListener('keydown', e => { if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', ' ', 'Home', 'End'].includes(e.key)) cancelGlide(); });
+window.addEventListener('scroll', () => {
+  if (tween) return; // the glide's own scrolling
+  lastInput = performance.now();
+  if (Math.abs(target - lastTarget) > 1e-5) scrollDir = Math.sign(target - lastTarget);
+  lastTarget = target;
+}, { passive: true });
+// scroll snap: once manual scrolling has been still for a moment inside the pinned story, glide on to a scene, so it
+// never rests between two. Past ~12 % of the way to the next scene (in the direction scrolled) it carries on to it,
+// otherwise it settles back on the scene it came from.
+const SNAP_IDLE = 220;
+function snap() {
+  if (tween || touching || performance.now() - lastInput < SNAP_IDLE) return;
+  const r = section.getBoundingClientRect();
+  if (r.top > 1 || r.bottom < window.innerHeight - 1 || target <= 0 || target >= 1) return;
+  const stops = activeStops();
+  if (stops.some(s => Math.abs(s - target) < 0.0015)) return; // already on a scene
+  const b = stops.find(s => s > target), a = [...stops].reverse().find(s => s < target);
+  if (a === undefined || b === undefined) return;
+  const f = (target - a) / (b - a);
+  const n = scrollDir < 0 ? (f < 0.88 ? a : b) : (f > 0.12 ? b : a);
+  glideTo(n, Math.min(4000, 700 + 45000 * Math.abs(n - target))); tween.p1 = n;
+  lastTarget = n;
+}
 function updateNextBtn() {
   if (!nextBtn) return;
   const r = section.getBoundingClientRect();
@@ -2057,7 +2098,7 @@ function frame() {
     readScroll();
     current = target; needsRender = true; // the glide is already eased: follow it exactly
     if (k >= 1) tween = null;
-  }
+  } else snap();
   updateNextBtn();
   // running dashes / chevrons in the axis and circulation diagrams
   if (chapterNow.ch === 'flow' || chapterNow.ch === 'roofgen') { TIME.value = performance.now() / 1000; needsRender = true; }
