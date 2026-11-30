@@ -56,7 +56,7 @@ const MATS = {
   paving:      { tri: 'concrete', top: 'paving', mask: true },
   truss:       { color: 0xf1f0ec, rough: 0.45, metal: 0.15 },          // white painted steel (as in the Rhino views)
   canopy:      { color: 0x8c1d1d, rough: 0.5, metal: 0.3 },          // red steel arches (heritage group)
-  canopySkin:  { image: 'assets/textures/canopy.jpg', rough: 0.55, opacity: 1 }, // the woven roof itself (80% in the diagram: DIAG_COLS)
+  canopySkin:  { image: 'assets/textures/canopy.jpg', rough: 0.55, opacity: 1 }, // the woven roof itself (70% in the diagram: DIAG_COLS)
   ctx_city:    { tri: 'plaster', top: 'roofFlat', vcol: true },   // plain walls, no windows
   ctx_ground:  { tri: 'concrete', top: 'sidewalk' },
   ctx_sidewalk:{ tri: 'concrete', top: 'sidewalkTile', tint: 0xb4b0a8 }, // a shade darker than the plazas
@@ -73,7 +73,7 @@ const DIAG_COLS = {
   hb_roof: [0xe4e3df], hb_window: [0x8e8e8e], hb_glass: [0xb9bec2],
   soho_glass: [0xdfe4e7, 0.35], ht_glass: [0xdfe4e7, 0.35], deck_glass: [0xdfe4e7, 0.35], mus_glass: [0xe8ecee, 0.55],
   mus_green: [0xdfe3d5], mus_perf: [0xd4d4d2], ht_louver: [0xc4c4c2], ht_rod: [0xc4c4c2], ht_entry: [0xb0b0ae],
-  truss: [RED], canopy: [RED], canopySkin: [0xa3121c, 0.8], // the roof is 80% opaque in the diagram only
+  truss: [RED], canopy: [RED], canopySkin: [0xa3121c, 0.7], // the roof is 70% opaque in the diagram only
   paving: [0xecebe7], ctx_ground: [0xf1f0ec], ctx_sidewalk: [0xe6e5e1], ctx_road: [0xd6d5d1],
 };
 const DIAG = { value: 0 }; // 0 = realistic, 1 = diagram; shared by every material
