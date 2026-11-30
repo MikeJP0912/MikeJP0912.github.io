@@ -10,7 +10,7 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeTextures } from './textures.js?v=7';
-import { trees, TREE_KINDS } from './trees.js?v=2';
+import { trees, TREE_KINDS } from './trees.js?v=4';
 
 const section = document.getElementById('meiyuan');
 const canvas = document.getElementById('meiyuanCanvas');

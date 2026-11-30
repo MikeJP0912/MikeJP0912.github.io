@@ -83,6 +83,8 @@ export function generateTree(o) {
 
   while (queue.length) {
     const br = queue.shift(), indexOffset = B.verts.length / 3;
+    // (added: branches above o.branch.barkLevels are only walked for their leaves, no bark is built for them)
+    const bark = br.level <= (o.branch.barkLevels ?? o.branch.levels);
     let orient = br.orientation.clone();
     const origin = br.origin.clone();
     const sectionLength = br.length / br.sectionCount / (o.type === 'Deciduous' ? o.branch.levels - 1 : 1); // (sic, as upstream)
@@ -100,10 +102,10 @@ export function generateTree(o) {
         // (changed from upstream's v = 0 / 1 per section: v runs with the length, one unit per 4π r of the branch's
         // base radius, so a 1:2 texture keeps its aspect around and along the branch)
         const uv = [j / br.segmentCount, i * sectionLength / (4 * Math.PI * br.radius)];
-        B.verts.push(vtx.x, vtx.y, vtx.z); B.normals.push(nrm.x, nrm.y, nrm.z); B.uvs.push(...uv);
+        if (bark) { B.verts.push(vtx.x, vtx.y, vtx.z); B.normals.push(nrm.x, nrm.y, nrm.z); B.uvs.push(...uv); }
         if (j === 0) first = { vtx, nrm, uv };
       }
-      B.verts.push(first.vtx.x, first.vtx.y, first.vtx.z); B.normals.push(first.nrm.x, first.nrm.y, first.nrm.z); B.uvs.push(1, first.uv[1]);
+      if (bark) { B.verts.push(first.vtx.x, first.vtx.y, first.vtx.z); B.normals.push(first.nrm.x, first.nrm.y, first.nrm.z); B.uvs.push(1, first.uv[1]); }
       sections.push({ origin: origin.clone(), orientation: orient.clone(), radius: r });
       origin.add(new THREE.Vector3(0, sectionLength, 0).applyEuler(orient));
       const g = Math.max(1, 1 / Math.sqrt(r)) * o.branch.gnarliness[br.level];
@@ -117,7 +119,7 @@ export function generateTree(o) {
       orient.setFromQuaternion(qS);
     }
     const N = br.segmentCount + 1;
-    for (let i = 0; i < br.sectionCount; i++) for (let j = 0; j < br.segmentCount; j++) {
+    if (bark) for (let i = 0; i < br.sectionCount; i++) for (let j = 0; j < br.segmentCount; j++) {
       const v1 = indexOffset + i * N + j, v2 = v1 + 1, v3 = v1 + N, v4 = v2 + N;
       B.indices.push(v1, v3, v2, v2, v3, v4);
     }
