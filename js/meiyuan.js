@@ -10,6 +10,7 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeTextures } from './textures.js?v=6';
+import { trees, TREE_KINDS } from './trees.js?v=1';
 
 const section = document.getElementById('meiyuan');
 const canvas = document.getElementById('meiyuanCanvas');
@@ -758,8 +759,13 @@ async function buildEntourage(occMeshes) {
   furnKinds.forEach((k, i) => place(bakeAsset(furn[i].scene), furnLists[k]));
   // trees where the portfolio drawings have them (TREES, already on the Rhino paving lines); a base that is not on
   // open ground (against a wall) moves to the nearest open ground within 4 m, none further than that
-  const treeGeos = await Promise.all(Object.values(TREE_MODELS).map(id => load(id).then(g => tintFoliage(bakeAsset(g.scene)))));
-  const treeLists = treeGeos.map(() => []), kinds = Object.keys(TREE_MODELS);
+  // the trees (trees.js): a few generated variants per kind, each tree one of them at random
+  const kinds = Object.keys(TREE_KINDS), variants = kinds.map(k => trees.variants(k)), treeMats = trees.materials(imgLoader);
+  const treeLists = variants.map(vs => vs.map(() => []));
+  const shape = variants.map(([v]) => { // crown radius and centre height, for the pale ground shadows
+    const b = new THREE.Box3().setFromBufferAttribute(v.leaves.attributes.position), s = b.getSize(new THREE.Vector3());
+    return { r: (s.x + s.z) / 4 * 0.85, h: (b.min.y + b.max.y) / 2 };
+  });
   for (const [kind, scale, pts] of TREES) for (let [x, z] of pts) {
     let best = null;
     const gx0 = Math.floor(x - RX0), gz0 = Math.floor(z - RZ0);
@@ -772,33 +778,27 @@ async function buildEntourage(occMeshes) {
       if (!best) continue;
       x = RX0 + best.gx + 0.5; z = RZ0 + best.gz + 0.5;
     }
-    treeLists[kinds.indexOf(kind)].push({ x, y: ground[best.gz * RW + best.gx], z, ry: entRand() * Math.PI * 2, s: scale * (0.9 + entRand() * 0.2) });
+    const ki = kinds.indexOf(kind), lists = treeLists[ki];
+    lists[Math.floor(entRand() * lists.length)].push({ x, y: ground[best.gz * RW + best.gx], z, ry: entRand() * Math.PI * 2, s: scale * (0.9 + entRand() * 0.2), ...shape[ki] });
   }
   const tint = new THREE.Color();
-  treeGeos.forEach((g, i) => {
-    const im = place(g, treeLists[i]); if (!im) return;
-    im.castShadow = false; // no hard shadow: a pale one is laid on the ground instead (treeShadows)
-    treeLists[i].forEach((_, k) => im.setColorAt(k, tint.setScalar(0.92 + entRand() * 0.16)));
-  });
-  treeShadows(kinds.flatMap((kind, i) => treeLists[i].map(p => ({ ...p, ...TREE_SHAPE[kind] }))));
+  variants.forEach((vs, ki) => vs.forEach((v, vi) => {
+    const list = treeLists[ki][vi]; if (!list.length) return;
+    const bark = new THREE.InstancedMesh(v.branches, treeMats.bark, list.length), leaves = new THREE.InstancedMesh(v.leaves, treeMats.leaves, list.length);
+    list.forEach((p, i) => {
+      D.position.set(p.x, p.y, p.z); D.rotation.set(0, p.ry, 0); D.scale.setScalar(p.s); D.updateMatrix();
+      bark.setMatrixAt(i, D.matrix); leaves.setMatrixAt(i, D.matrix);
+      leaves.setColorAt(i, tint.setRGB(0.94 + entRand() * 0.08, 0.95 + entRand() * 0.06, 0.92 + entRand() * 0.08));
+    });
+    for (const im of [bark, leaves]) { // no hard shadow: a pale one is laid on the ground instead (treeShadows)
+      im.castShadow = false; im.receiveShadow = true; im.computeBoundingSphere(); streetGroup.add(im);
+    }
+  }));
+  treeShadows(treeLists.flat(2));
   needsRender = true;
 }
-// Polyfork leaves are a dark summer green: repaint them the light yellow-green of a spring rendering (vertex colours
-// are linear), keeping each model's own light / dark leaf clumps; trunk, branches and grate stay as they are
-const LEAF_DARK = new THREE.Color(0.17, 0.33, 0.08), LEAF_LIGHT = new THREE.Color(0.42, 0.60, 0.2);
-function tintFoliage(geo) {
-  const c = geo.attributes.color, k = new THREE.Color();
-  for (let i = 0; i < c.count; i++) {
-    const r = c.getX(i), g = c.getY(i), b = c.getZ(i);
-    if (!(g >= r && g > b * 1.5 && g >= 0.15)) continue;
-    k.copy(LEAF_DARK).lerp(LEAF_LIGHT, clamp01((g - 0.15) / 0.2));
-    c.setXYZ(i, k.r, k.g, k.b);
-  }
-  c.needsUpdate = true;
-  return geo;
-}
-// pale ground shadows under the trees: a soft ellipse cast away from the sun, instead of the shadow map's hard one
-const TREE_SHAPE = { pit: { r: 2.4, h: 5.5 }, broad: { r: 3.6, h: 5.5 }, scholar: { r: 4.1, h: 4.5 } }; // crown radius, centre height (m, unscaled)
+// pale ground shadows under the trees: a soft ellipse cast away from the sun, instead of the shadow map's hard one;
+// list entries carry the crown radius r and centre height h (m, unscaled) and the scale s
 function treeShadows(list) {
   if (!list.length) return;
   const cv = document.createElement('canvas'); cv.width = cv.height = 64;
@@ -819,15 +819,14 @@ function treeShadows(list) {
   });
   im.renderOrder = 1; im.computeBoundingSphere(); streetGroup.add(im);
 }
-// Polyfork trees, placed from the axonometric plan (tree bases read off the drawing, mapped through its fitted view),
-// then each moved onto the nearest line where the paving changes in the final Rhino model (top outlines of the 铺地,
-// 人行道 and 地块 layers: curbs, the plot's border band, the edges of the lawn strips), at most 3 m away. The grove (f)
-// rings its lawn.
-const TREE_MODELS = { pit: 'tree-in-pit-grate-ea8010', broad: 'broad-canopy-shade-tree-e7c4a2', scholar: 'chinese-scholar-tree-059fce' };
-const TREES = [ // [model, scale, [[x, z], ...]]
+// Tall slender trees (TREE_KINDS in trees.js), placed from the axonometric plan (tree bases read off the drawing,
+// mapped through its fitted view), then each moved onto the nearest line where the paving changes in the final Rhino
+// model (top outlines of the 铺地, 人行道 and 地块 layers: curbs, the plot's border band, the edges of the lawn strips),
+// at most 3 m away. The grove (f) rings its lawn.
+const TREES = [ // [kind, scale, [[x, z], ...]]
   // all the outer trees are one kind: the plot's ring, on the inner edge of its grey border band (Rhino 铺地 #23 / #18 /
   // #19 / #6), and the street trees across the road
-  ['broad', 1.25, [
+  ['broad', 1, [
     // +z side, corner to corner along the band's inner line (152.2,76.3) - (-152.8,43.4)
     [154.4,74.1],[129.1,73.8],[113.9,72.2],[97.9,70.4],[82.7,68.8],[66.8,67.1],[50.8,65.4],[34.9,63.6],[19.7,62.0],[3.7,60.3],
     [-12.3,58.6],[-27.5,56.9],[-42.7,55.3],[-75.3,51.8],[-90.5,50.1],[-106.5,48.4],[-122.5,46.7],[-137.7,45.0],[-154.5,40.8],
@@ -843,10 +842,10 @@ const TREES = [ // [model, scale, [[x, z], ...]]
     [157.3,-89],[139.9,-89.7],[36.6,-90.4],[0.9,-90.6],[-17.4,-90.7],[-53.1,-90.9],[-71.3,-91],[-88.1,-91.1],
     [-122,-102.6],[-138.5,-104],[-154.9,-105.4],[-171.7,-106.8]]],
   // rows of narrow trees on the edges of the strip between buildings 1 and 2 (d) and of the one between 2 and 3
-  ['pit', 1.3, [[45.6,50.3],[45.6,42.5],[45.6,34.6],[45.6,26.8],[45.6,19],[45.6,11.2],[33,50.3],[33,42.5],[33,34.6],[33,26.8],[33,19],
+  ['pit', 1, [[45.6,50.3],[45.6,42.5],[45.6,34.6],[45.6,26.8],[45.6,19],[45.6,11.2],[33,50.3],[33,42.5],[33,34.6],[33,26.8],[33,19],
     [-21.8,35.6],[-21.8,27.6],[-21.8,16.1],[-21.8,5.8]]],
   // the grove under the truss (f): a ring on the lawn's Rhino outline offset 3 m inward, corners plus about 7 m spacing
-  ['scholar', 0.75, [[-47.5,-41.2],[-40.6,-40.1],[-33.8,-39.1],[-33.8,-33.2],[-33.8,-27.3],[-40.6,-24.2],[-47.5,-21.0],[-47.5,-27.7],[-47.5,-34.5]]],
+  ['scholar', 1, [[-47.5,-41.2],[-40.6,-40.1],[-33.8,-39.1],[-33.8,-33.2],[-33.8,-27.3],[-40.6,-24.2],[-47.5,-21.0],[-47.5,-27.7],[-47.5,-34.5]]],
 ];
 // ---------- SOHO pastel glass: cut along the facade's own mullions / transoms / floor slabs, one colour per pane ----------
 const PASTELS = [[0.28, [0.96, 0.965, 0.955]], [0.45, [0.94, 0.62, 0.68]], [0.62, [0.55, 0.74, 0.90]],

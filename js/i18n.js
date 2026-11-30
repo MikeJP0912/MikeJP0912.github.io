@@ -12,6 +12,7 @@ window.I18N = {
     'ui.loading': '模型加载中',
     'ui.soon': '即将上线',
     'foot.credits': '配景模型来自 Polyfork，CC BY 4.0 授权：',
+    'foot.trees': '树木由以下工具生成：',
     'p1.title': '梅园遗产再生',
     'p1.sub': '梅园新村历史文化街区城市更新设计 · 中国南京 · 2022',
     'p1.c1h': '层叠历史的街区',
