@@ -1631,11 +1631,14 @@ function updateDistrict(tl) {
   let on = 0;
   // gone once the people page has slid over it (2nd half of the chapter), so it does not show again as that fades
   if (tl.ch === 'district') on = 1 - ramp(tl.t, 0.55, 0.57); // distSlide / distGap are set by updateMap just before
+  // wide screens: the themes come in beside the map together with its caption, so the map never stands alone
+  else if (mapWide && !tl.ch && tl.u < 0.29) on = ramp(tl.u, 0.16, 0.18);
   distEl.style.opacity = on.toFixed(3);
   distEl.style.visibility = on > 0.001 ? 'visible' : 'hidden';
   distEl.style.transform = tl.ch === 'district' && distSlide < 1 ? `translateY(${((1 - distSlide) * distGap).toFixed(1)}px)` : '';
   if (on <= 0.001) return;
-  const t = tl.ch === 'district' ? Math.min(1, tl.t / 0.5) : 1; // first half of the chapter; complete while it fades after
+  // first half of the chapter (narrow) or on the way in with the caption (wide); complete while it fades after
+  const t = tl.ch === 'district' ? (mapWide ? 1 : Math.min(1, tl.t / 0.5)) : ramp(tl.u, 0.15, 0.27);
   // the six themes as one sheet: cards come up one after another, each layer wipes in over its base map
   dCards.forEach((c, i) => {
     const v = ramp(t, 0.09 + i * 0.045, 0.19 + i * 0.045);
@@ -1980,6 +1983,7 @@ const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 // (base-timeline moments, mapped through the inserted chapters, plus every chapter's own steps)
 const STOPS = [...[0, 0.275, 0.42, 0.54, 0.69, 0.84, 0.975].map(u => toP(u)),
   ...CHAPTERS.flatMap(c => c.stops.map(t => toP(c.at, c.id, t))), 1].sort((a, b) => a - b);
+const STOP_MAP = toP(0.275);
 let tween = null;
 const scrollForP = p => section.offsetTop + p * (section.offsetHeight - window.innerHeight);
 const easeIO = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -1992,7 +1996,9 @@ const nextBtn = document.getElementById('meiyuanNext'), prevBtn = document.getEl
 function step(dir) {
   // during a glide another click skips on to the scene after (or before) it
   const from = tween ? tween.p1 : target;
-  const n = dir > 0 ? STOPS.find(s => s > from + 0.004) : [...STOPS].reverse().find(s => s < from - 0.004);
+  // wide screens: no stop on the map alone, the arrow goes straight to the map with the six district themes beside it
+  const stops = mapWide ? STOPS.filter(s => s !== STOP_MAP) : STOPS;
+  const n = dir > 0 ? stops.find(s => s > from + 0.004) : [...stops].reverse().find(s => s < from - 0.004);
   if (n === undefined) {
     tween = null;
     window.scrollTo({ top: dir > 0 ? section.offsetTop + section.offsetHeight : section.offsetTop - window.innerHeight, behavior: reduced ? 'auto' : 'smooth' });
