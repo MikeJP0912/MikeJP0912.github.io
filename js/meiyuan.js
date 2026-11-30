@@ -1048,6 +1048,7 @@ loader.load('assets/models/meiyuan.glb', gltf => {
     mesh.applyMatrix4(m.matrixWorld);
     if (!groups[group]) { groups[group] = new THREE.Group(); groups[group].name = group; model.add(groups[group]); }
     groups[group].add(mesh);
+    if (FADE_GROUPS.has(group)) { mat.userData.op0 = mat.opacity; mat.userData.tr0 = mat.transparent; fadeMats.push(mat); }
     // the shadow pass gets the same reveal / growth, so a hidden truss or a flat roof casts no full-size shadow
     if (group === 'truss') { addTrussReveal(mat); mesh.customDepthMaterial = TRUSS_DEPTH; }
     if (group === 'canopy') { addRoofGrow(mat); mesh.customDepthMaterial = ROOF_DEPTH; }
@@ -1358,10 +1359,10 @@ function ribbonMat(color, { dash = 0, chev = 0, speed = 1, depthTest = true } = 
     transparent: true, depthWrite: false, depthTest, side: THREE.DoubleSide, fog: false,
     polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
     uniforms: { uColor: { value: new THREE.Color(color) }, uReveal: { value: 0 }, uOpacity: { value: 0 }, uTime: TIME,
-      uDash: { value: dash }, uChev: { value: chev }, uSpeed: { value: speed }, uLen: { value: 1 } },
+      uDash: { value: dash }, uChev: { value: chev }, uSpeed: { value: speed }, uLen: { value: 1 }, uDim: { value: 1 } },
     vertexShader: `attribute float aS; attribute float aSide; attribute float aHead; varying float vS; varying float vSide; varying float vHead;
       void main() { vS = aS; vSide = aSide; vHead = aHead; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `uniform vec3 uColor; uniform float uReveal, uOpacity, uTime, uDash, uChev, uSpeed, uLen;
+    fragmentShader: `uniform vec3 uColor; uniform float uReveal, uOpacity, uTime, uDash, uChev, uSpeed, uLen, uDim;
       varying float vS; varying float vSide; varying float vHead;
       void main() {
         if (vS > uReveal * uLen + 0.01) discard;
@@ -1370,7 +1371,7 @@ function ribbonMat(color, { dash = 0, chev = 0, speed = 1, depthTest = true } = 
           if (uDash > 0.0) a *= step(fract((vS - uTime * 7.0 * uSpeed) / uDash), 0.58);
           if (uChev > 0.0) { float f = fract((vS - uTime * 9.0 * uSpeed) / uChev - abs(vSide) * 0.5); a *= mix(0.55, 1.0, step(f, 0.3)); }
         }
-        gl_FragColor = vec4(uColor, a * uOpacity);
+        gl_FragColor = vec4(uColor, a * uOpacity * uDim);
       }`,
   });
 }
@@ -1422,12 +1423,36 @@ const axisGroup = new THREE.Group(); axisGroup.visible = false; scene.add(axisGr
 // the lane between the heritage blocks and the art center (under its deck) is z -10.5..-2.5; the deck runs along
 // z -11..-2, narrowing to -7..-2 east of x 75, and turns south along SOHO on x 120..126.
 const DIAG_Z = x => (-31.75 - 0.4202 * x) / 0.9074;
+// each axis grows out from the crossing, with an arrow head at every outer end ([axis no., path])
 const AXES = [
-  [[AXIS_X, -84], [AXIS_X, 60]],                       // north - south (the truss's N-S arm)
-  [[-140, DIAG_Z(-140)], [6, DIAG_Z(6)]],              // diagonal (the truss's diagonal arm)
-  [[AXIS_X, -6.5], [150, -6.5]],                       // east - west programme axis (the lane under the art-center deck)
-].map(pts => ribbon(pts, 1.25, 3.2, ribbonMat(0xef3e6b, { dash: 7, speed: 0.6 }), 7)); // depth-tested: lies on the ground, the truss and buildings stand over it
-AXES.forEach(m => { m.renderOrder = 30; axisGroup.add(m); });
+  [0, [[AXIS_X, AXIS_Z], [AXIS_X, -84]]], [0, [[AXIS_X, AXIS_Z], [AXIS_X, 60]]],                  // north - south (the truss's N-S arm)
+  [1, [[AXIS_X, DIAG_Z(AXIS_X)], [-140, DIAG_Z(-140)]]], [1, [[AXIS_X, DIAG_Z(AXIS_X)], [6, DIAG_Z(6)]]], // diagonal (the truss's diagonal arm)
+  [2, [[AXIS_X, -6.5], [150, -6.5]]],                  // east - west programme axis (the lane under the art-center deck)
+].map(([axis, pts]) => Object.assign(ribbon(pts, 1.25, 3.2, ribbonMat(0xef3e6b, { dash: 7, speed: 0.6 }), 7), { axis })); // depth-tested: lies on the ground, the truss and buildings stand over it
+// drawn first among the see-through things, so the buildings (see-through while the axes play) lie over them
+AXES.forEach(m => { m.renderOrder = -1; axisGroup.add(m); });
+// ... and where a building still covers an axis, a lighter copy is drawn over it (only where it is hidden: GreaterDepth)
+const AXES_XRAY = AXES.map(m => {
+  const mat = m.material.clone();
+  mat.uniforms = { ...m.material.uniforms, uDim: { value: 0 } }; // shares reveal / opacity / time with the axis itself
+  mat.depthFunc = THREE.GreaterDepth;
+  const x = new THREE.Mesh(m.geometry, mat);
+  x.frustumCulled = false; x.renderOrder = 40; axisGroup.add(x);
+  return x;
+});
+// while the axes play every building on the site turns 80 % opaque, so the axes show through them
+const FADE_GROUPS = new Set(['heritage', 'museum', 'gallery', 'hotel', 'soho', 'other']);
+const fadeMats = [];
+let buildingFade = 0;
+function setBuildingFade(v) {
+  if (Math.abs(v - buildingFade) < 1e-4) return;
+  buildingFade = v;
+  for (const m of fadeMats) {
+    const tr = m.userData.tr0 || v > 0;
+    if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; }
+    m.opacity = m.userData.op0 * (1 - 0.2 * v);
+  }
+}
 // circulation: drawn over the plan (no depth test), each family revealed in turn, then running
 const flowGroup = new THREE.Group(); flowGroup.visible = false; scene.add(flowGroup);
 // vehicle loop on the road centrelines, measured from the model's road / sidewalk meshes:
@@ -1771,14 +1796,17 @@ function updateChapters(tl) {
     ROOF_GROW.value = roof > 0 ? roof : 1 - collapse;
     if (groups.canopy) groups.canopy.visible = roof > 0 || collapse < 1;
     axisGroup.visible = true;
-    AXES.forEach((m, i) => {
-      m.material.uniforms.uReveal.value = ramp(axes, i * 0.25, i * 0.25 + 0.5);
+    AXES.forEach(m => {
+      m.material.uniforms.uReveal.value = ramp(axes, m.axis * 0.25, m.axis * 0.25 + 0.5);
       m.material.uniforms.uOpacity.value = (1 - ramp(t, 0.92, 1)) * 0.95;
     });
+    const fade = ramp(t, 0.04, 0.1) * (1 - ramp(t, 0.31, 0.35));
+    setBuildingFade(fade); // see-through while the axes play (step 01)
+    AXES_XRAY.forEach(x => { x.material.uniforms.uDim.value = 0.55 * fade; x.visible = fade > 0.001; });
     const step = t < 0.31 ? 0 : t < 0.6 ? 1 : 2;
     chapEls.roofgen?.querySelectorAll('.d-steps li').forEach((li, i) => li.classList.toggle('on', i === step));
   } else {
-    TRUSS_R.value = 1e5; ROOF_GROW.value = 1; axisGroup.visible = false;
+    TRUSS_R.value = 1e5; ROOF_GROW.value = 1; axisGroup.visible = false; setBuildingFade(0);
     if (groups.canopy) groups.canopy.visible = true;
   }
   if (groups.canopy) ROOF_BASE.value = 0.8 + groups.canopy.position.y;
