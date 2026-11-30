@@ -9,7 +9,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { makeTextures } from './textures.js?v=6';
+import { makeTextures } from './textures.js?v=7';
 import { trees, TREE_KINDS } from './trees.js?v=1';
 
 const section = document.getElementById('meiyuan');
@@ -26,12 +26,12 @@ const isSmall = Math.min(window.innerWidth, window.innerHeight) < 700;
 // tri: side texture, top: top texture (world-space triplanar); colours follow the reference
 // render (warm brick, pale stone paving, dark bronze metal, greenery) and the project's own renders.
 const MATS = {
-  // protected buildings: Nanjing blue-grey brick, dark grey tile roofs, light grey stucco trim
+  // protected buildings: Nanjing blue-grey brick, grey tile roofs, light grey stucco trim
   hb_wall:     { tri: 'brickQing', top: 'roofFlat' },
-  hb_detail:   { tri: 'plaster', top: 'roofFlat', tint: 0xc4c2bd },
+  hb_detail:   { tri: 'plaster', top: 'roofFlat', tint: 0xd2d0cb },
   hb_roof:     { tri: 'roofTile', top: 'roofTile' },
-  hb_glass:    { color: 0x39414a, rough: 0.22, metal: 0.1 },
-  hb_window:   { color: 0x3a3632, rough: 0.5 },
+  hb_glass:    { glass: 'clear' },
+  hb_window:   { color: 0x4d4944, rough: 0.5 },
   white:       { tri: 'whiteConcrete', top: 'whiteConcrete' }, // new buildings: white concrete
   shops:       { tri: 'concrete', top: 'roofFlat', tint: 0xf3f0ea },
   // east complex: white frame grid with pastel infill panels (pink / blue / green / yellow / lilac / white)
@@ -40,7 +40,7 @@ const MATS = {
   soho_glass:  { glass: 'pastel' },
   ht_glass:    { glass: 'clear' },
   deck_glass:  { glass: 'clear' },
-  mus_glass:   { glass: 'frosted' },
+  mus_glass:   { glass: 'clear' },
   mus_body:    { tri: 'whiteConcrete', top: 'whiteConcrete' },
   mus_facade:  { tri: 'whiteConcrete', top: 'whiteConcrete' },
   mus_fold:    { tri: 'whiteConcrete', top: 'whiteConcrete' },
@@ -326,8 +326,9 @@ function baseMaterial(key) {
     color: 0x5f7584, roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.6 });
   if (spec.glass === 'light') return new THREE.MeshStandardMaterial({ // pale sky-reflecting glass, reads light from above
     color: 0xc9d6de, roughness: 0.12, metalness: 0.05, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.1 });
-  if (spec.glass === 'pastel') // opaque infill panels: one pastel colour per pane between the facade's mullions
-    return new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.4, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 0.5 });
+  if (spec.glass === 'pastel') // tinted glass, one pastel colour per pane between the facade's mullions, as see-through as the hotel's
+    return new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.5,
+      depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.6 });
   if (spec.glass === 'frosted') return new THREE.MeshStandardMaterial({
     color: 0xe9eef0, roughness: 0.35, metalness: 0, transparent: true, opacity: 0.82, side: THREE.DoubleSide });
   if (spec.image) {
@@ -436,7 +437,7 @@ const FREE_CROSSWALKS = [
 const streetGroup = new THREE.Group(); streetGroup.visible = false; scene.add(streetGroup);
 // entourage: Polyfork low-poly models (polyfork.dev, CC BY 4.0, credited in the footer); lives in streetGroup,
 // so it shows in the realistic look only
-const CAR_SLOTS = [], FURN_SLOTS = [];
+const CAR_SLOTS = [], FURN_SLOTS = [], POLE_SLOTS = []; // POLE_SLOTS: street lamps and signals, kept clear of trees
 let entSeed = 7; const entRand = () => ((entSeed = (entSeed * 16807) % 2147483647) / 2147483647);
 const MARK_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, transparent: true, depthWrite: false, side: THREE.DoubleSide,
   polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
@@ -608,6 +609,7 @@ function buildStreets(road, occupied) {
   };
   const POLE = 0x5b6168, HEAD = 0x1d2023;
   for (const pt of parts) {
+    POLE_SLOTS.push([pt.x, pt.z]);
     if (pt.kind === 'lamp') {
       piece(new THREE.CylinderGeometry(0.09, 0.13, 9, 8), POLE, pt, 0, 4.5, 0);
       piece(new THREE.BoxGeometry(2.2, 0.1, 0.1), POLE, pt, 1.1, 8.9, 0);
@@ -781,6 +783,10 @@ async function buildEntourage(occMeshes) {
     const ki = kinds.indexOf(kind), lists = treeLists[ki];
     lists[Math.floor(entRand() * lists.length)].push({ x, y: ground[best.gz * RW + best.gx], z, ry: entRand() * Math.PI * 2, s: scale * (0.9 + entRand() * 0.2), ...shape[ki] });
   }
+  streetTrees(ground, built, occMeshes, treeLists.flat(2)).forEach(([x, y, z]) => {
+    const ki = kinds.indexOf('broad'), lists = treeLists[ki];
+    lists[Math.floor(entRand() * lists.length)].push({ x, y, z, ry: entRand() * Math.PI * 2, s: 0.9 + entRand() * 0.2, ...shape[ki] });
+  });
   const tint = new THREE.Color();
   variants.forEach((vs, ki) => vs.forEach((v, vi) => {
     const list = treeLists[ki][vi]; if (!list.length) return;
@@ -796,6 +802,52 @@ async function buildEntourage(occMeshes) {
   }));
   treeShadows(treeLists.flat(2));
   needsRender = true;
+}
+// street trees along the sidewalks of the plots around the site, in one line on the inner side of the sidewalk (Rhino
+// layer ctx_sidewalk): 1-2 m in from where the sidewalk meets the plot, never shifted off that line. Where a building
+// comes within 3 m of the line (the context massing included) the stretch is left without trees; the line also keeps
+// 2.5 m from the road. About every 9 m, clear of the lamps and signals, the street furniture and the crosswalk
+// ends, off the site itself (it has its own trees) and away from the trees already placed. Returns [x, y, z] bases.
+const STREET_TREE_STEP = 9, STREET_TREE_CLEAR = 3;
+function chamfer(src) { // distance (m, chamfer 1 / 1.41) to the nearest cell where src is 0, over the cells where it is not
+  const dist = src, D1 = 1, D2 = Math.SQRT2;
+  for (let gz = 1; gz < RH - 1; gz++) for (let gx = 1; gx < RW - 1; gx++) {
+    const q = gz * RW + gx; if (!dist[q]) continue;
+    dist[q] = Math.min(dist[q], dist[q - 1] + D1, dist[q - RW] + D1, dist[q - RW - 1] + D2, dist[q - RW + 1] + D2);
+  }
+  for (let gz = RH - 2; gz > 0; gz--) for (let gx = RW - 2; gx > 0; gx--) {
+    const q = gz * RW + gx; if (!dist[q]) continue;
+    dist[q] = Math.min(dist[q], dist[q + 1] + D1, dist[q + RW] + D1, dist[q + RW + 1] + D2, dist[q + RW - 1] + D2);
+  }
+  return dist;
+}
+function streetTrees(ground, built, occMeshes, placed) {
+  const N = RW * RH, isPlot = q => Number.isFinite(ground[q]);
+  const keyOf = m => (m.name.includes('__') ? m.name : (m.parent?.name || '')).split('__')[1];
+  const walk = topRaster(occMeshes.filter(m => keyOf(m) === 'ctx_sidewalk')), isWalk = q => Number.isFinite(walk[q]);
+  const site = topRaster(occMeshes.filter(m => keyOf(m) === 'paving'));
+  const isBuilt = q => built[q] > (isPlot(q) ? ground[q] : 0.4) + 0.3;
+  // distances: from the road (no plot, sidewalk or paving), from the plot (over the sidewalk), from the buildings, and
+  // from the site's paving (kept 7 m off, so the site's own sidewalks are left to its trees)
+  const fromRoad = chamfer(new Float32Array(N).map((_, q) => isPlot(q) ? 1e9 : 0));
+  const fromPlot = chamfer(new Float32Array(N).map((_, q) => isWalk(q) || !isPlot(q) ? 1e9 : 0));
+  const fromBuilt = chamfer(new Float32Array(N).map((_, q) => isBuilt(q) ? 0 : 1e9));
+  const fromSite = chamfer(new Float32Array(N).map((_, q) => Number.isFinite(site[q]) ? 0 : 1e9));
+  const cand = [];
+  for (let gz = 2; gz < RH - 2; gz++) for (let gx = 2; gx < RW - 2; gx++) {
+    const q = gz * RW + gx;
+    if (isWalk(q) && fromPlot[q] >= 1 && fromPlot[q] < 2 && fromRoad[q] >= 2.5 && fromBuilt[q] >= STREET_TREE_CLEAR && fromSite[q] >= 7) cand.push(q);
+  }
+  cand.sort((a, b) => fromPlot[a] - fromPlot[b] || a - b); // the line itself first
+  const near = (list, x, z, r) => list.some(([a, b]) => (a - x) ** 2 + (b - z) ** 2 < r * r);
+  const poles = POLE_SLOTS, furn = FURN_SLOTS.map(f => [f.x, f.z]), cross = FREE_CROSSWALKS.flatMap(c => [c.a, c.b]);
+  const taken = placed.map(p => [p.x, p.z]), out = [];
+  for (const q of cand) {
+    const x = RX0 + q % RW + 0.5, z = RZ0 + Math.floor(q / RW) + 0.5;
+    if (near(poles, x, z, 3) || near(furn, x, z, 2.5) || near(cross, x, z, 5) || near(taken, x, z, STREET_TREE_STEP)) continue;
+    taken.push([x, z]); out.push([x, ground[q], z]);
+  }
+  return out;
 }
 // pale ground shadows under the trees: a soft ellipse cast away from the sun, instead of the shadow map's hard one;
 // list entries carry the crown radius r and centre height h (m, unscaled) and the scale s
@@ -825,7 +877,7 @@ function treeShadows(list) {
 // at most 3 m away. The grove (f) rings its lawn.
 const TREES = [ // [kind, scale, [[x, z], ...]]
   // all the outer trees are one kind: the plot's ring, on the inner edge of its grey border band (Rhino 铺地 #23 / #18 /
-  // #19 / #6), and the street trees across the road
+  // #19 / #6); the street trees across the roads are placed by streetTrees
   ['broad', 1, [
     // +z side, corner to corner along the band's inner line (152.2,76.3) - (-152.8,43.4)
     [154.4,74.1],[129.1,73.8],[113.9,72.2],[97.9,70.4],[82.7,68.8],[66.8,67.1],[50.8,65.4],[34.9,63.6],[19.7,62.0],[3.7,60.3],
@@ -837,10 +889,7 @@ const TREES = [ // [kind, scale, [[x, z], ...]]
     [80.7,-76.4],[112.6,-76.5],[127.8,-76.5],
     // +x side, inner line (141.6,-72.9) - (147.4,-16.7) / (148.5,-6.3) - (156.6,71.9)
     [141.7,-72],[142.8,-60.7],[144,-49.5],[145.2,-38.2],[146.3,-27],[147.4,-16.7],[148.7,-4.4],[149.9,6.9],[151,18.1],[152.2,29.4],
-    [153.4,40.7],[154.5,51.9],[155.7,63.2],
-    // across the -z road
-    [157.3,-89],[139.9,-89.7],[36.6,-90.4],[0.9,-90.6],[-17.4,-90.7],[-53.1,-90.9],[-71.3,-91],[-88.1,-91.1],
-    [-122,-102.6],[-138.5,-104],[-154.9,-105.4],[-171.7,-106.8]]],
+    [153.4,40.7],[154.5,51.9],[155.7,63.2]]],
   // rows of narrow trees on the edges of the strip between buildings 1 and 2 (d) and of the one between 2 and 3
   ['pit', 1, [[45.6,50.3],[45.6,42.5],[45.6,34.6],[45.6,26.8],[45.6,19],[45.6,11.2],[33,50.3],[33,42.5],[33,34.6],[33,26.8],[33,19],
     [-21.8,35.6],[-21.8,27.6],[-21.8,16.1],[-21.8,5.8]]],

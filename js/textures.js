@@ -47,8 +47,8 @@ export function makeTextures(renderer) {
   }, renderer, s);
   T.brickRed = { map: brick('#8d4a36', '#b9ab9a', 3), size: 2.0 };
   T.brickGrey = { map: brick('#6f7275', '#c3bdb2', 5), size: 2.0 };
-  // Nanjing Republic-era blue-grey brick (青砖): dark bricks, mortar only slightly lighter
-  T.brickQing = { map: brick('#5c6064', '#7e807e', 9), size: 2.0 };
+  // Nanjing Republic-era blue-grey brick (青砖): mid-grey bricks, mortar only slightly lighter
+  T.brickQing = { map: brick('#74787c', '#959794', 9), size: 2.0 };
 
   // ---- fair-faced concrete with formwork joints and tie holes; tile = 3.6 m
   const concrete = (base, s, joint = 0.35, holes = 0.55) => canvasTex(1024, (ctx, W) => {
@@ -112,12 +112,12 @@ export function makeTextures(renderer) {
     }
   }, renderer, 23) };
 
-  // ---- clay roof tiles (dark grey), ridges every 0.2 m; tile = 2 m
+  // ---- clay roof tiles (grey), ridges every 0.2 m; tile = 2 m
   T.roofTile = { size: 2, map: canvasTex(512, (ctx, W) => {
     const m = W / 2;
     for (let y = 0; y < W; y += 0.2 * m) {
       const g = ctx.createLinearGradient(0, y, 0, y + 0.2 * m);
-      g.addColorStop(0, '#5d6064'); g.addColorStop(0.7, '#4a4d51'); g.addColorStop(1, '#34363a');
+      g.addColorStop(0, '#6c6f73'); g.addColorStop(0.7, '#595c60'); g.addColorStop(1, '#43454a');
       ctx.fillStyle = g; ctx.fillRect(0, y, W, 0.2 * m);
     }
     speckle(ctx, W, W, 6000, 0.15);
