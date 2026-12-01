@@ -33,9 +33,9 @@ const r2t = (X, Y, Z = 0) => new THREE.Vector3(X - CENTRE.x, Z, -Y - CENTRE.z); 
 // view: camera framing of the scene ('harbour', 'explode', 'nodes'); panels (.rt-sheet) cover the 3D view
 const SCENES = [
   { view: 'title' },    // 0 title over the harbour
-  { view: 'title' },    // 1 location map (sheet)
-  { view: 'title' },    // 2 existing issues + sea-level maps (sheet)
-  { view: 'title' },    // 3 strategy matrix (sheet)
+  { view: 'plan' },     // 1 location map (sheet): the camera turns down into a north-up plan lying under the map
+  { view: 'plan' },     // 2 existing issues + sea-level maps (sheet)
+  { view: 'plan' },     // 3 strategy matrix (sheet)
   { view: 'harbour' },  // 4 masterplan in 3D, the waterfront route grows
   { view: 'explode' },  // 5 layers lifted apart
   { view: 'nodes' },    // 6 sea level: normal 2024
@@ -396,7 +396,28 @@ const VIEWS = {
   harbour: { dir: HARBOUR_VIEW, box: 'harbour', m: 0.98, ox: 0.1 }, // ox: + = model moves right (clear of the caption)
   explode: { dir: HARBOUR_VIEW, box: 'explode', m: 0.96, ox: -0.08 },
   nodes:   { dir: NODE_VIEW, box: 'nodes', m: 0.95, oy: 0.04, ox: -0.1 },
+  plan:    { plan: true },
 };
+// the location map (sheet 1) registered to the model on its coastline (retreat_osm/map_reg.py): Rhino X of the image's
+// left edge, Rhino Y of its top edge, metres per image pixel; north up
+const MAP = { W: 2400, H: 1733, x0: -2336, y1: 1676, s: 1.58 };
+const mapImg = section.querySelector('.rt-sheet[data-k="1"] .rt-fig img');
+const OPEN = { cam: 0.6, fade0: 0.55, fade1: 0.92 }; // scene 0 -> 1: the camera move ends at u = cam, then the map fades in
+// straight down, north up, at the scale and place where the sheet lays the map out (object-fit: contain), so the map
+// fades in exactly over the model and city it shows
+function planView() {
+  const k0 = Math.tan(THREE.MathUtils.degToRad(baseFov / 2));
+  const st = canvas.getBoundingClientRect(), b = mapImg?.getBoundingClientRect();
+  if (!b || b.width < 1 || b.height < 1) return frameView(VIEWS.title);
+  const sc = Math.min(b.width / MAP.W, b.height / MAP.H), ppm = sc / MAP.s; // screen px per metre
+  const cx = b.left + b.width / 2 - st.left - st.width / 2, cy = b.top + b.height / 2 - st.top - st.height / 2;
+  const tgt = r2t(MAP.x0 + MAP.W * MAP.s / 2, MAP.y1 - MAP.H * MAP.s / 2, 0);
+  tgt.x -= cx / ppm; tgt.z -= cy / ppm; // screen right = east (+x), screen down = south (+z)
+  const [yaw, pitch] = yp([0, 1, 0.0001]);
+  return { yaw, pitch, dist: st.height / ppm / (2 * k0), tgt };
+}
+// how far the camera is into the plan (0 = axonometric, 1 = plan)
+const planAt = u => u < 1 ? ease(clamp01(u / OPEN.cam)) : u <= 3 ? 1 : 1 - ease(clamp01(u - 3));
 const tmpBox = new THREE.Box3(), corner = new THREE.Vector3();
 function boxFor(name) {
   if (name === 'nodes') return nodeBox.isEmpty() ? HARBOUR_BOX : nodeBox;
@@ -407,6 +428,7 @@ function boxFor(name) {
 let baseFov = 28;
 // distance at which the whole box stays in frame, and the box centre as target
 function frameView(v) {
+  if (v.plan) return planView();
   const k0 = Math.tan(THREE.MathUtils.degToRad(baseFov / 2));
   const [yaw, pitch] = yp(v.dir);
   const dir = new THREE.Vector3(Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch), Math.cos(pitch) * Math.cos(yaw));
@@ -426,7 +448,7 @@ function frameView(v) {
   return { yaw, pitch, dist: d, tgt };
 }
 function viewAt(u) {
-  const i = Math.min(N - 1, Math.floor(u)), t = ease(clamp01(u - i));
+  const i = Math.min(N - 1, Math.floor(u)), t = i === 0 ? planAt(u) : ease(clamp01(u - i));
   const a = frameView(VIEWS[SCENES[i].view]), b = frameView(VIEWS[SCENES[i + 1].view]);
   if (t <= 0) return a;
   let dy = b.yaw - a.yaw; dy -= Math.round(dy / (2 * Math.PI)) * 2 * Math.PI;
@@ -464,7 +486,7 @@ function applyState(P) {
   cover = false;
   for (const s of sheets) {
     const k = +s.dataset.k, d = Math.abs(u - k);
-    let o = 1 - ramp(d, 0.25, 0.5);
+    let o = k === 1 && u < 1 ? ramp(u, OPEN.fade0, OPEN.fade1) : 1 - ramp(d, 0.25, 0.5); // the map: after the camera lands
     // the next sheet fades in over this one (it comes later in the page, so it is drawn on top): stay opaque under it
     if (u > k && u < k + 1 && sheets.some(x => +x.dataset.k === k + 1)) o = 1;
     s.style.opacity = o.toFixed(3);
@@ -480,6 +502,7 @@ function applyState(P) {
   const ex = ramp(u, 4.25, 4.95) * (1 - ramp(u, 5.25, 5.4));
   layers.green.position.y = EXPLODE.green * ex; layers.top.position.y = EXPLODE.top * ex;
   FADE.uGhost.value = 0.75 * ex;
+  const pl = planAt(u); FADE.uFade.value.set(1500 + 400 * pl, 2500 + 200 * pl); // the plan: a little more city, softened before the context's west edge (2.7 km out)
   if (harbourPeople) harbourPeople.visible = ex < 0.02; // people stay off the lifted layers
   // route grows in the masterplan scene and stays
   const rr = ramp(u, 3.5, 4.0);
