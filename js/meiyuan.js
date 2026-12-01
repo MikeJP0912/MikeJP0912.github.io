@@ -1478,8 +1478,9 @@ const FLOWS = [
 // ---------- camera keyframes (p = section progress 0..1) ----------
 // dir: direction from target to camera (three coords: x east, y up, z south); dist in metres
 // Timeline:  0.00 aerial (title) -> 0.04-0.11 rotate up into a north-up plan -> 0.12-0.14 crossfade into the
-// location map at the same scale -> 0.14-0.33 map zooms out, its layers appear, zooms back -> 0.33-0.36 back to 3D
-// -> 0.36-0.42 tilt down -> 0.42-1.00 the model story (lift, explode, close-up, masterplan).
+// location map at the same scale -> 0.14-0.29 map zooms out, its layers appear (district chapter at 0.29) ->
+// 0.29-0.42 ONE move back down (see BACK_*): the map zooms in to the 2600 m plan, hands over to the 3D at the same
+// zoom speed, and the 3D keeps zooming while it turns and tilts down to the aerial -> 0.42-1.00 the model story.
 const PLAN = [0.0, 1.0, 0.0001];
 const VIEW = [-1.3, 1.55, 1.0]; // heading ~-52 deg (from the south, toward the west), ~43 deg down
 const KEYS = [
@@ -1488,8 +1489,7 @@ const KEYS = [
   // 0 -> 0.14 is one continuous move (see cameraAt): rotate to plan while zooming out, no stop in between
   { p: 0.00,   dir: [-0.579, 0.574, 0.579], dist: 100, tgt: [0, 85, 0], m: 1.25 },
   { p: 0.14,   dir: PLAN, dist: 2600, tgt: [0, 0, 0] }, // far enough that the map (2694 px) is shown near its own resolution
-  { p: 0.29,   dir: PLAN, dist: 700,  tgt: [0, 0, 0] },  // under the map / district sheet: already at the plan the sheet zooms into
-  { p: 0.36,   dir: PLAN, dist: 700,  tgt: [0, 0, 0] },
+  { p: 0.29,   dir: PLAN, dist: 2600, tgt: [0, 0, 0] }, // held under the map / district sheet; the way back starts here
   // model story: distance comes from the fit; m > 0.9 trims the side margins (the fit box is conservative)
   // the whole model part keeps ONE heading and tilt (VIEW: the generation-logic view), only the framing changes,
   // so the model never swings left and right between scenes; the close-up keeps the heading, lower down
@@ -1543,9 +1543,27 @@ function fitDist(yaw, pitch, tgt, MX, k0) {
 }
 const OPEN_END = 0.14, ROT_END = 0.12;
 let openRate = 20; // d ln(scale) / dP with which the opening zoom arrives at OPEN_END; the map zoom continues at it
+// the way back from the map to the model: BACK_0 -> BACK_1 the map zooms in (gentle start) until it is registered on
+// the 3D plan at 2600 m; BACK_1 -> BACK_2 the 3D takes over at the same zoom speed (d ln scale / dP = BACK_RATE) and
+// keeps zooming in while it turns to the model heading and tilts down, easing out on the aerial. Map crossfades out
+// over BACK_1 .. BACK_1 + BACK_FADE, following the 3D camera (centre, scale, heading) as it starts to move.
+const BACK_0 = 0.29, BACK_1 = 0.335, BACK_2 = 0.42, BACK_RATE = 40, BACK_FADE = 0.014;
 const yp = d => { const v = v3(d).normalize(); return [Math.atan2(v.x, v.z), Math.asin(v.y)]; };
 // the base timeline's view at p: { yaw, pitch, dist (framing at the base fov), tgt }
 function viewAt(p) {
+  if (p > BACK_0 && p < BACK_2) {
+    const A = viewAt(BACK_0);
+    if (p <= BACK_1) return A; // under the map while it zooms in
+    const B = viewAt(BACK_2), x = (p - BACK_1) / (BACK_2 - BACK_1);
+    // log-distance Hermite: starts at the map's zoom speed, ends at rest on the aerial
+    const L = Math.log(A.dist / B.dist);
+    const s0 = L > 0.05 ? Math.min(3, BACK_RATE * (BACK_2 - BACK_1) / L) : 0;
+    const w = s0 * (x - 2 * x * x + x * x * x) + (3 * x * x - 2 * x * x * x);
+    const r = x * x * (3 - 2 * x); // turn + tilt: smoothstep, so it is under way while the zoom still runs
+    let dy = B.yaw - A.yaw; if (dy > Math.PI) dy -= 2 * Math.PI; if (dy < -Math.PI) dy += 2 * Math.PI;
+    return { yaw: A.yaw + dy * r, pitch: A.pitch + (B.pitch - A.pitch) * r,
+      dist: Math.exp(Math.log(A.dist) + (Math.log(B.dist) - Math.log(A.dist)) * w), tgt: A.tgt.clone().lerp(B.tgt, r) };
+  }
   const k0 = Math.tan(THREE.MathUtils.degToRad(baseFov / 2));
   let yaw, pitch, dist, tgt;
   if (p < OPEN_END) {
@@ -1613,7 +1631,8 @@ function placeCamera({ yaw, pitch, dist, tgt, cut = dist + 400, back = 9000 - di
 // at = base-timeline moment the chapter plays at, len = its scroll length (in base-timeline units), stops = local
 // positions the next-scene arrow halts at
 const CHAPTERS = [
-  { id: 'district', at: 0.29,  len: 0.10, stops: [0.56] }, // the six themes
+  { id: 'district', at: 0.29,  len: 0.10, stops: [0.95] }, // the six themes (in by 0.53 on narrow screens; the stop
+  // sits at the end so the way on to the model starts moving at once)
   { id: 'roofgen',  at: 0.54,  len: 0.15, stops: [0.29, 0.57, 0.90] }, // each stop: that step finished, its label still on
   { id: 'zoning',   at: 0.69,  len: 0.10, stops: [0.84] },
   { id: 'flow',     at: 0.975, len: 0.08, stops: [0.6] }, // all four families drawn together
@@ -1902,7 +1921,8 @@ function updateMap(P) {
   if (wide !== mapWide) { mapWide = wide; section.classList.toggle('map-wide', wide); }
   const ch = chapterNow.ch;
   // shown from the crossfade on; after the district themes it zooms back in to the site and crossfades into the 3D plan
-  const on = ramp(P, 0.08, 0.10) * (ch === 'district' ? 1 : ch ? 0 : 1 - ramp(P, 0.327, 0.345));
+  // (linear crossfade on the way back: the 3D under it is already moving)
+  const on = ramp(P, 0.08, 0.10) * (ch === 'district' ? 1 : ch ? 0 : 1 - clamp01((P - BACK_1) / BACK_FADE));
   mapEl.style.opacity = on.toFixed(3);
   mapEl.style.visibility = on > 0.001 ? 'visible' : 'hidden';
   let x0 = w * 0.02, x1 = w * 0.98, y0 = 60, y1;
@@ -1928,20 +1948,28 @@ function updateMap(P) {
   const L = 0.07, zu = clamp01((P - OPEN_END) / L);
   const s0 = Math.min(3, openRate * L / Math.max(0.05, Math.log(sMatch / sFit)));
   const zin = s0 * (zu - 2 * zu * zu + zu * zu * zu) + (3 * zu * zu - 2 * zu * zu * zu);
-  // zoom back in after the district themes, onto the site where the 3D plan shows it
-  let zb = !ch && P > 0.29 ? ramp(P, 0.298, 0.33) : 0; zb = zb * zb * (3 - 2 * zb);
-  const z = zin * (1 - zb);
+  const back = !ch && P > BACK_0;
   let cx = w / 2, cy = h / 2, s3 = sMatch, rot = 0;
-  if (zb > 0 || P < OPEN_END) {
+  if (back || P < OPEN_END) {
     // land on (or come in over) the site exactly as the 3D camera shows it: centre, metres-per-pixel and heading
-    // from the projection, so the map can fade in while the opening move is still settling into the plan
+    // from the projection, so the map can fade in while the opening move is still settling into the plan, and
+    // out while the 3D is already turning away from it
     camera.updateMatrixWorld(); // the 3D frame is not drawn while the map covers it, so refresh the matrices here
     const o = new THREE.Vector3(0, 0, 0).project(camera), e = new THREE.Vector3(100, 0, 0).project(camera);
     const ex = (e.x - o.x) / 2 * w, ey = -(e.y - o.y) / 2 * h;
     cx = (o.x + 1) / 2 * w; cy = (1 - o.y) / 2 * h;
     s3 = Math.hypot(ex, ey) / 100 * SITE_M / MAP_SITE_PX;
-    if (P < OPEN_END) rot = Math.atan2(ey, ex);
+    rot = Math.atan2(ey, ex);
   }
+  // zoom back in after the district themes: gentle start, and it arrives on the 3D plan at BACK_RATE, the speed the
+  // 3D zoom then carries on with (Hermite: start slope 0, end slope k)
+  let zb = 0;
+  if (back) {
+    const x = clamp01((P - BACK_0) / (BACK_1 - BACK_0));
+    const k = Math.min(3, BACK_RATE * (BACK_1 - BACK_0) / Math.max(0.05, Math.log(s3 / sFit)));
+    zb = (3 * x * x - 2 * x * x * x) + k * (x * x * x - x * x);
+  }
+  const z = zin * (1 - zb);
   const s = Math.exp(Math.log(s3) + (Math.log(sFit) - Math.log(s3)) * z);
   const ax = cx + (((x0 + x1) / 2 - MAP_W * sFit / 2 + MAP_AX * MAP_W * sFit) - cx) * z;
   const ay = cy + (((y0 + y1) / 2 - MAP_H * sFit / 2 + MAP_AY * MAP_H * sFit) - cy) * z;
@@ -1997,7 +2025,9 @@ const STOPS = [...[0, 0.275, 0.42, 0.54, 0.555, 0.69, 0.84, 0.975].map(u => toP(
 const STOP_MAP = toP(0.275);
 let tween = null;
 const scrollForP = p => section.offsetTop + p * (section.offsetHeight - window.innerHeight);
-const easeIO = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+// quadratic in-out: every scene's own motion already eases in and out, so a cubic glide on top of it left the first
+// and last second of each glide nearly still
+const easeIO = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 const nextStop = () => STOPS.find(s => s > target + 0.004);
 function glideTo(pn, dur) {
   // slow, deliberate glide: ~4.5-11 s per scene
