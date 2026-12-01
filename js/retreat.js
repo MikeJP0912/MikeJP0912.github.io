@@ -271,6 +271,86 @@ function done() {
   if (++loaded < 3) return;
   loadingEl.classList.add('done');
   resize(); needsRender = true;
+  if (sceneData) buildLife(sceneData);
+}
+
+// ---------- trees on the green, people on the promenade and paving (retreat_scene.json, placed by
+// retreat_osm/scene_place.py from the model's own layers: groves with open lawns between, people mostly along the route) ----------
+let sceneData = null, lifeBuilt = false;
+fetch('assets/models/retreat_scene.json').then(r => r.json()).then(d => { sceneData = d; if (loaded >= 3) buildLife(d); })
+  .catch(e => console.warn('scene', e));
+let lseed = 11; const lrand = () => ((lseed = (lseed * 16807) % 2147483647) / 2147483647);
+function treeGeometry() { // a lumpy low-poly crown on a short trunk, ~11 m tall
+  const parts = [[0, 7.6, 0, 3.4], [2.1, 6.6, 0.7, 2.6], [-1.9, 6.8, -0.8, 2.7], [0.5, 6.4, -2.1, 2.5], [-0.6, 6.3, 2.1, 2.5], [0.2, 9.2, 0.2, 2.2]];
+  const pos = [];
+  for (const [x, y, z, rad] of parts) {
+    const g = new THREE.IcosahedronGeometry(rad, 1).toNonIndexed(), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const h = Math.sin(p.getX(i) * 12.9898 + p.getY(i) * 78.233 + p.getZ(i) * 37.719 + rad) * 43758.5453, k = 0.82 + 0.3 * (h - Math.floor(h));
+      pos.push(p.getX(i) * k + x, p.getY(i) * k * 0.85 + y, p.getZ(i) * k + z);
+    }
+  }
+  const trunk = new THREE.CylinderGeometry(0.2, 0.32, 5.2, 6).toNonIndexed(); trunk.translate(0, 2.6, 0);
+  const crown = new THREE.BufferGeometry(); crown.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); crown.computeVertexNormals();
+  trunk.deleteAttribute('uv'); trunk.deleteAttribute('normal'); trunk.computeVertexNormals();
+  return { crown, trunk };
+}
+function personGeometry() { // a simple figure, 1.75 m: body and head
+  const body = new THREE.CylinderGeometry(0.2, 0.26, 1.45, 6).toNonIndexed(); body.translate(0, 0.73, 0);
+  const head = new THREE.IcosahedronGeometry(0.16, 0).toNonIndexed(); head.translate(0, 1.6, 0);
+  const pos = [...body.attributes.position.array, ...head.attributes.position.array];
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+  return g;
+}
+const TREE_GREENS = [0x6f8a4a, 0x7a9452, 0x667f43, 0x84995a].map(c => new THREE.Color(c)), WET_GREEN = new THREE.Color(0x93a86a);
+const PEOPLE_COLS = [0x34363c, 0x4a5462, 0x2f4a6a, 0x6b5a4c, 0xe8e4da, 0xa8463a, 0x5e6b4f].map(c => new THREE.Color(c));
+const nodePeople = {}; // node -> { mesh, list } (people on ground the water covers are hidden)
+function buildLife(d) {
+  if (lifeBuilt) return; lifeBuilt = true;
+  const { crown, trunk } = treeGeometry(), person = personGeometry();
+  const crownMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x8f8574, roughness: 0.9 });
+  const personMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 });
+  const D = new THREE.Object3D();
+  const thin = a => isSmall ? a.filter((_, i) => i % 2 === 0) : a;
+  function addTrees(list, parent, dx, dy, dz) {
+    list = thin(list); if (!list.length) return;
+    const c = new THREE.InstancedMesh(crown, crownMat, list.length), t = new THREE.InstancedMesh(trunk, trunkMat, list.length);
+    list.forEach(([x, y, z, s, kind], i) => {
+      const k = (kind ? 0.62 : 1) * s * 1.1;
+      D.position.set(x + dx, y + dy, z + dz); D.rotation.set(0, lrand() * Math.PI * 2, 0); D.scale.set(k, k * (0.9 + lrand() * 0.2), k); D.updateMatrix();
+      c.setMatrixAt(i, D.matrix); t.setMatrixAt(i, D.matrix);
+      c.setColorAt(i, (kind ? WET_GREEN : TREE_GREENS[i % TREE_GREENS.length]).clone().offsetHSL(0, 0, (lrand() - 0.5) * 0.05));
+    });
+    for (const m of [c, t]) { m.castShadow = true; m.receiveShadow = true; m.computeBoundingSphere(); parent.add(m); }
+  }
+  function addPeople(list, parent, dx, dy, dz, big) { // drawn a little larger than life (big), as figures in a drawing
+    list = thin(list); if (!list.length) return null;
+    const m = new THREE.InstancedMesh(person, personMat, list.length);
+    list.forEach(([x, y, z, ry], i) => {
+      D.position.set(x + dx, y + dy, z + dz); D.rotation.set(0, ry, 0); D.scale.setScalar(big * (0.92 + lrand() * 0.16)); D.updateMatrix();
+      m.setMatrixAt(i, D.matrix); m.setColorAt(i, PEOPLE_COLS[Math.floor(lrand() * PEOPLE_COLS.length)]);
+    });
+    m.castShadow = false; m.receiveShadow = true; m.computeBoundingSphere(); parent.add(m);
+    return { mesh: m, list, mats: list.map((_, i) => { const a = new THREE.Matrix4(); m.getMatrixAt(i, a); return a; }) };
+  }
+  // harbour: trees go with the green layer (lifted with it in the explode), people stay on the base
+  addTrees(d.harbour.trees, layers.green, -CENTRE.x, -CENTRE.y, -CENTRE.z);
+  harbourPeople = addPeople(d.harbour.people, layers.base, -CENTRE.x, -CENTRE.y, -CENTRE.z, 1.3)?.mesh || null;
+  for (const k of NODE_ORDER) {
+    const n = d.nodes[k]; if (!n || !nodeGroups[k]) continue;
+    addTrees(n.trees, nodeGroups[k], 0, 0, 0);
+    nodePeople[k] = addPeople(n.people, nodeGroups[k], 0, 0, 0, 1.5);
+  }
+  peopleLevel = {}; shadowKey = ''; needsRender = true;
+}
+let harbourPeople = null, peopleLevel = {};
+const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
+function floodPeople(k, level) { // hide the people standing where the water now is
+  const P = nodePeople[k]; if (!P || peopleLevel[k] === level) return;
+  peopleLevel[k] = level;
+  P.list.forEach(([, y], i) => P.mesh.setMatrixAt(i, y < level + 0.15 ? ZERO : P.mats[i]));
+  P.mesh.instanceMatrix.needsUpdate = true;
 }
 
 // ---------- labels: the three key nodes (on the harbour in the masterplan scene, over the blocks in the sea scenes) ----------
@@ -400,12 +480,13 @@ function applyState(P) {
   const ex = ramp(u, 4.25, 4.95) * (1 - ramp(u, 5.25, 5.4));
   layers.green.position.y = EXPLODE.green * ex; layers.top.position.y = EXPLODE.top * ex;
   FADE.uGhost.value = 0.75 * ex;
+  if (harbourPeople) harbourPeople.visible = ex < 0.02; // people stay off the lifted layers
   // route grows in the masterplan scene and stays
   const rr = ramp(u, 3.5, 4.0);
   for (const m of [routeMesh, routeXray]) if (m) { m.material.uniforms.uReveal.value = rr; m.material.uniforms.uOpacity.value = rr > 0 ? 0.95 : 0; }
   // sea level
   const s = seaDrag ?? clamp01((u - SEA0) / 3) * 3;
-  for (const k of NODE_ORDER) if (nodeWater[k]) nodeWater[k].scale.y = (30 + levelAt(k, s)) / 30;
+  for (const k of NODE_ORDER) { if (nodeWater[k]) nodeWater[k].scale.y = (30 + levelAt(k, s)) / 30; floodPeople(k, +levelAt(k, s).toFixed(2)); }
   if (seaInput && seaDrag === null) seaInput.value = s.toFixed(3);
   seaTicks.forEach((el, i) => el.classList.toggle('on', Math.abs(s - i) < 0.5));
   sun.target.position.set(0, 0, 0); sun.position.set(-700, 900, 350);
