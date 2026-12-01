@@ -174,6 +174,40 @@ html[lang="zh"] .chap h3 { letter-spacing: 0; }
 .chap .d-keys span { opacity: .28; transition: opacity .35s; }
 .chap .d-keys span.on { opacity: 1; }
 
+/* ---------- 02 Retreat: drawing sheets over the 3D view, sea-level slider card ---------- */
+.rt-sheet { position: absolute; inset: 0; background: var(--bg); opacity: 0; visibility: hidden; pointer-events: none;
+  display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: clamp(20px, 3vw, 56px); align-items: center;
+  padding: 72px clamp(64px, 6vw, 104px) 28px clamp(16px, 4vw, 64px); }
+.rt-text h3 { margin: 0 0 12px; font-size: clamp(22px, 2.2vw, 30px); line-height: 1.2; letter-spacing: -0.015em; font-weight: 600; }
+html[lang="zh"] .rt-text h3 { letter-spacing: 0; }
+.rt-text p:not(.d-eyebrow) { margin: 0; font-size: 15px; line-height: 1.55; color: #3b3b3e; }
+.rt-steps li em { max-height: none; opacity: 1; }
+.rt-fig { margin: 0; min-width: 0; min-height: 0; height: 100%; display: flex; flex-direction: column; justify-content: center; }
+.rt-fig img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.rt-dw { grid-template-columns: minmax(0, 1fr); padding-left: clamp(16px, 4vw, 64px); }
+.rt-dw figcaption, .rt-issues figcaption { display: flex; gap: 10px; align-items: baseline; margin-top: 8px; padding-top: 6px;
+  border-top: 1px solid var(--line); font-size: 14px; color: #3b3b3e; }
+.rt-dw figcaption b, .rt-issues figcaption b { font-size: 11px; font-weight: 600; letter-spacing: .08em; color: #ef3e6b; }
+.rt-issues { min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px clamp(12px, 1.6vw, 24px); align-content: center; }
+.rt-issues figure { margin: 0; min-width: 0; }
+.rt-issues > figure img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; max-height: 34vh; }
+.rt-sub { grid-column: 1 / -1; margin: 8px 0 0; font-size: 11px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: #6b6b6e; }
+.rt-seamaps { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.rt-seamaps img { display: block; width: 100%; aspect-ratio: 432 / 306; object-fit: cover; }
+.rt-seamaps figcaption { font-size: 12px; color: #5d5d61; margin-top: 4px; }
+.chap.rt-live { pointer-events: auto; }
+.tag.below { background: none; color: var(--ink); font-size: 13px; padding: 0; }
+.tag.below::after { display: none; }
+.rt-seacard h3 { margin-bottom: 14px; }
+.rt-seacard input[type=range] { width: 100%; margin: 4px 0 2px; accent-color: #2f6f9f; cursor: pointer; }
+.rt-ticks { display: grid; grid-template-columns: repeat(4, 1fr); font-size: 11.5px; line-height: 1.25; color: #9a9a9d; }
+.rt-ticks span { transition: color .3s; }
+.rt-ticks span:nth-child(2) { text-align: center; transform: translateX(-16%); }
+.rt-ticks span:nth-child(3) { text-align: center; transform: translateX(16%); }
+.rt-ticks span:last-child { text-align: right; }
+.rt-ticks span.on { color: var(--ink); font-weight: 600; }
+.rt-note { margin: 12px 0 0; font-size: 12.5px; line-height: 1.45; color: #5d5d61; }
+
 .loading { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 13px; color: var(--muted); letter-spacing: .06em; transition: opacity .4s; }
 .loading.done { opacity: 0; pointer-events: none; }
 
@@ -227,6 +261,7 @@ html[lang="zh"] .cap-title h2 { letter-spacing: 0; }
   .topnav { display: none; }
   .lang { margin-left: auto; }
   .cap { left: 16px; right: 16px; width: auto; bottom: 24px; padding: 18px; }
+  .cap-title { left: 50%; right: auto; width: calc(100% - 32px); bottom: auto; padding: 0; } /* stays centred (translate -50%) */
   .cap h3 { font-size: 19px; }
   .cap p, .triad span { font-size: 14.5px; }
   .progress { display: none; }
@@ -258,6 +293,15 @@ html[lang="zh"] .cap-title h2 { letter-spacing: 0; }
   .chap h3 { font-size: 18px; margin-bottom: 10px; }
   .chap .d-steps { display: block; }
   .chap .d-steps li { padding: 6px 0; }
+  .rt-sheet { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); align-items: start; gap: 12px; padding: 62px 12px 14px; }
+  .rt-text h3 { font-size: 19px; margin-bottom: 6px; }
+  .rt-text p:not(.d-eyebrow) { font-size: 13px; }
+  .rt-steps li { padding: 4px 0; }
+  .rt-steps li em { font-size: 12px; }
+  .rt-issues { gap: 6px 8px; }
+  .rt-issues figcaption, .rt-dw figcaption { font-size: 12px; margin-top: 4px; padding-top: 3px; }
+  .rt-seamaps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .rt-seamaps figcaption { font-size: 10.5px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

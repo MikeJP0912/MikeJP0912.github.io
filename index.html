@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=18">
+  <link rel="stylesheet" href="css/style.css?v=19">
   <script type="importmap">
   {
     "imports": {
@@ -23,7 +23,7 @@
     <a class="brand" href="#top">JIAJUN PENG</a>
     <nav class="topnav">
       <a href="#meiyuan" data-i18n="nav.p1">Meiyuan</a>
-      <a href="#retreat" class="soon" data-i18n="nav.p2">Retreat</a>
+      <a href="#retreat" data-i18n="nav.p2">Retreat</a>
       <a href="#nexus" class="soon" data-i18n="nav.p3">Green Nexus</a>
       <a href="#research" class="soon" data-i18n="nav.p4">Research</a>
     </nav>
@@ -209,9 +209,117 @@
       </div>
     </section>
 
+    <!-- 02 RETREAT : Helsinki South Harbour, scroll-driven story (js/retreat.js) -->
+    <section class="story" id="retreat" style="--story-length: 1400vh">
+      <div class="stage">
+        <canvas class="gl" id="retreatCanvas" aria-label="Interactive 3D model of the Helsinki South Harbour waterfront"></canvas>
+        <div class="fade-top" id="retreatFade" aria-hidden="true"></div>
+        <div class="labels" id="retreatLabels" aria-hidden="true"></div>
+        <!-- sheets: portfolio drawings that cover the 3D view (data-k = scene) -->
+        <div class="rt-sheet" data-k="1">
+          <div class="rt-text">
+            <p class="d-eyebrow" data-i18n="rt.loc.e">Location</p>
+            <h3 data-i18n="rt.loc.h">Helsinki South Harbour</h3>
+            <p data-i18n="rt.loc.p">The site follows the edge of South Harbour, from the Market Square to Kaivopuisto Park and the tip of Katajanokka — the historic front of Helsinki on the Baltic Sea.</p>
+          </div>
+          <figure class="rt-fig"><img src="assets/retreat/mapping.webp" alt="Location map of the site in central Helsinki, with rail lines and heritage buildings" decoding="async" loading="lazy" width="2400" height="1733"></figure>
+        </div>
+        <div class="rt-sheet" data-k="2">
+          <div class="rt-text">
+            <p class="d-eyebrow" data-i18n="rt.is.e">Existing conditions</p>
+            <h3 data-i18n="rt.is.h">A waterfront under pressure</h3>
+            <p data-i18n="rt.is.p">Streets along the water are given to cars, the low quays flood in storms and green space is scattered. As the sea rises, more of the harbour edge goes under.</p>
+          </div>
+          <div class="rt-issues">
+            <figure><img src="assets/retreat/issue_walk.webp" alt="" loading="lazy" decoding="async"><figcaption><b>01</b><span data-i18n="rt.is.walk">Pedestrians</span></figcaption></figure>
+            <figure><img src="assets/retreat/issue_flood.webp" alt="" loading="lazy" decoding="async"><figcaption><b>02</b><span data-i18n="rt.is.flood">Flooding</span></figcaption></figure>
+            <figure><img src="assets/retreat/issue_green.webp" alt="" loading="lazy" decoding="async"><figcaption><b>03</b><span data-i18n="rt.is.green">Green space</span></figcaption></figure>
+            <p class="rt-sub" data-i18n="rt.is.sea">Sea levels in present and future scenarios</p>
+            <div class="rt-seamaps">
+              <figure><img src="assets/retreat/sea1.webp" alt="" loading="lazy" decoding="async"><figcaption data-i18n="rt.s0">Normal sea level, 2024</figcaption></figure>
+              <figure><img src="assets/retreat/sea2.webp" alt="" loading="lazy" decoding="async"><figcaption data-i18n="rt.s1">Maximum sea level, 2024</figcaption></figure>
+              <figure><img src="assets/retreat/sea3.webp" alt="" loading="lazy" decoding="async"><figcaption data-i18n="rt.s2">Sea level in 2050</figcaption></figure>
+              <figure><img src="assets/retreat/sea4.webp" alt="" loading="lazy" decoding="async"><figcaption data-i18n="rt.s3">Sea level in 2100</figcaption></figure>
+            </div>
+          </div>
+        </div>
+        <div class="rt-sheet" data-k="3">
+          <div class="rt-text">
+            <p class="d-eyebrow" data-i18n="rt.st.e">Strategy</p>
+            <h3 data-i18n="rt.st.h">Three horizons of protection</h3>
+            <ol class="d-steps rt-steps">
+              <li class="on"><b>2030</b><span><strong data-i18n="rt.st.1h">Closed protection</strong><em data-i18n="rt.st.1">Dams and water-retaining walls; business as usual.</em></span></li>
+              <li class="on"><b>2050</b><span><strong data-i18n="rt.st.2h">Seaward and open protection</strong><em data-i18n="rt.st.2">Islands and seaward polders, storm-surge barriers, space for the water.</em></span></li>
+              <li class="on"><b>2100</b><span><strong data-i18n="rt.st.3h">Go with the flow</strong><em data-i18n="rt.st.3">Raised and floating buildings as the water rises, slowly giving land back to the sea.</em></span></li>
+            </ol>
+          </div>
+          <figure class="rt-fig"><img src="assets/retreat/strategy.webp" alt="Strategy matrix: water safety, soil and water, society, housing, nature, water, agriculture, businesses, infrastructure, energy and network for 2030, 2050 and 2100" decoding="async" loading="lazy" width="2400" height="1121"></figure>
+        </div>
+        <div class="rt-sheet" data-k="10">
+          <div class="rt-text">
+            <p class="d-eyebrow" data-i18n="rt.tk.e">Toolkit</p>
+            <h3 data-i18n="rt.tk.h">Toolkit box</h3>
+            <p data-i18n="rt.tk.p">Modules for accessibility, green space and the waterfront — fly-over, bus stop, bike point, platform, benches, garden, slope, skate, shop, media, seating shelter — combine with six types of coastline revetment along the shore.</p>
+          </div>
+          <figure class="rt-fig"><img src="assets/retreat/toolkit.webp" alt="Toolkit box: accessibility, greenspace and waterfront modules, and six coastline revetment types" decoding="async" loading="lazy" width="2400" height="1431"></figure>
+        </div>
+        <div class="rt-sheet rt-dw" data-k="11">
+          <figure class="rt-fig"><img src="assets/retreat/masterplan.webp" alt="Masterplan of the South Harbour waterfront" decoding="async" loading="lazy" width="3000" height="2114">
+            <figcaption><b>A</b><span data-i18n="rt.dw.plan">Masterplan: the waterfront route, the stepped shore and the parks behind it</span></figcaption></figure>
+        </div>
+        <div class="rt-sheet rt-dw" data-k="12">
+          <figure class="rt-fig"><img src="assets/retreat/axon.webp" alt="Axonometric of the South Harbour" decoding="async" loading="lazy" width="3000" height="1725">
+            <figcaption><b>B</b><span data-i18n="rt.dw.axon">Axonometric: the harbour from the south</span></figcaption></figure>
+        </div>
+        <div class="rt-sheet rt-dw" data-k="13">
+          <figure class="rt-fig"><img src="assets/retreat/render.webp" alt="Rendering of the toolkit modules" decoding="async" loading="lazy" width="2400" height="1350">
+            <figcaption><b>C</b><span data-i18n="rt.dw.render">Toolkit modules</span></figcaption></figure>
+        </div>
+        <!-- cards over the 3D model -->
+        <aside class="chap" data-k="5">
+          <p class="d-eyebrow" data-i18n="rt.ex.e">Layers</p>
+          <h3 data-i18n="rt.ex.h">How the waterfront is put together</h3>
+          <div class="d-keys">
+            <span><i class="line" style="--c:#c1121f"></i><em data-i18n="rt.ex.route">Waterfront route</em></span>
+            <span><i style="--c:#8e8e92"></i><em data-i18n="rt.ex.road">Road network</em></span>
+            <span><i style="--c:#a3b27c"></i><em data-i18n="rt.ex.green">Parks, wetlands and terraces</em></span>
+            <span><i style="--c:#e3e1db"></i><em data-i18n="rt.ex.base">Buildings and ground</em></span>
+          </div>
+        </aside>
+        <aside class="chap rt-seacard" data-k="6" data-k2="9">
+          <p class="d-eyebrow" data-i18n="rt.sl.e">Sea-level scenarios</p>
+          <h3 data-i18n="rt.sl.h">Sea level of different terrains after design</h3>
+          <input type="range" id="retreatSea" min="0" max="3" step="0.01" value="0" aria-label="Sea level scenario">
+          <div class="rt-ticks"><span data-i18n="rt.t0">2024<br>normal</span><span data-i18n="rt.t1">2024<br>maximum</span><span data-i18n="rt.t2">2050</span><span data-i18n="rt.t3">2100</span></div>
+          <p class="rt-note" data-i18n="rt.sl.p">Drag to raise the sea. The terraces and wetlands take on water step by step; the streets behind them stay dry.</p>
+        </aside>
+        <div class="loading" id="retreatLoading"><span data-i18n="ui.loading">Loading model</span> <b id="retreatPct">0%</b></div>
+
+        <div class="captions">
+          <article class="cap cap-title" data-k="0">
+            <p class="num">02</p>
+            <h2 data-i18n="p2.title">“Retreat”</h2>
+            <p class="sub" data-i18n="p2.sub">A waterfront that makes room for the rising sea · South Harbour, Helsinki, Finland · 2024</p>
+          </article>
+          <article class="cap" data-k="4">
+            <h3 data-i18n="p2.c1h">A route that steps down to the water</h3>
+            <p data-i18n="p2.c1">A continuous waterfront route runs from Kaivopuisto to the Market Square along a low flood wall. Seaward of it, the shore steps down in terraces, wetlands and parks that are allowed to flood.</p>
+          </article>
+        </div>
+
+        <div class="progress" aria-hidden="true"><i id="retreatBar"></i></div>
+        <button class="next-scene prev" id="retreatPrev" type="button" aria-label="Previous scene" data-i18n-aria="prev">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="next-scene" id="retreatNext" type="button" aria-label="Next scene" data-i18n-aria="ui.next">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </section>
+
     <section class="next-up">
       <p class="eyebrow" data-i18n="ui.soon">Coming next</p>
-      <h2>02 “Retreat” · 03 Revitalized Urban Green Nexus · 04 Research</h2>
+      <h2>03 Revitalized Urban Green Nexus · 04 Research</h2>
     </section>
   </main>
 
@@ -236,9 +344,12 @@
       (<a href="https://creativecommons.org/licenses/by/4.0/">license</a>)</p>
     <p class="credits"><span data-i18n="foot.trees">Trees grown with</span>
       <a href="https://github.com/dgreenheck/ez-tree">EZ-Tree</a> by Daniel Greenheck (MIT)</p>
+    <p class="credits"><span data-i18n="foot.osm">City context around “Retreat” from</span>
+      <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> (ODbL)</p>
   </footer>
 
-  <script src="js/i18n.js?v=18"></script>
-  <script type="module" src="js/meiyuan.js?v=18"></script>
+  <script src="js/i18n.js?v=19"></script>
+  <script type="module" src="js/meiyuan.js?v=19"></script>
+  <script type="module" src="js/retreat.js?v=19"></script>
 </body>
 </html>

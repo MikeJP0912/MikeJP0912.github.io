@@ -13,6 +13,7 @@ window.I18N = {
     'ui.soon': '即将上线',
     'foot.credits': '配景模型来自 Polyfork，CC BY 4.0 授权：',
     'foot.trees': '树木由以下工具生成：',
+    'foot.osm': '“Retreat”周边城市配景来自',
     'p1.title': '梅园遗产再生',
     'p1.sub': '梅园新村历史文化街区城市更新设计 · 中国南京 · 2022',
     'p1.c1h': '层叠历史的街区',
@@ -62,11 +63,37 @@ window.I18N = {
     // circulation (流线分析)
     'f.eyebrow': '流线分析', 'f.title': '人们如何穿行场地',
     'f.car': '机动车：外围道路 · 酒店落客区 · 车库入口', 'f.axis': '沿桁架的步行主轴', 'f.visit': '来自周边历史景点的游客流线', 'f.link': '高架连廊：SOHO · 艺术中心 · 美术馆',
+    // 02 Retreat
+    'p2.title': '“Retreat”',
+    'p2.sub': '为上升的海面让出空间的滨水区 · 赫尔辛基南港 · 芬兰 · 2024',
+    'p2.c1h': '一条逐级走向水面的路线',
+    'p2.c1': '一条连续的滨水路线沿低矮的挡水墙，从 Kaivopuisto 公园通往集市广场。路线向海一侧，岸线以台地、湿地和公园逐级下降，允许被水淹没。',
+    'rt.loc.e': '区位', 'rt.loc.h': '赫尔辛基南港',
+    'rt.loc.p': '场地沿南港岸线展开，从集市广场到 Kaivopuisto 公园和 Katajanokka 半岛尖端，是赫尔辛基面向波罗的海的历史门户。',
+    'rt.is.e': '现状分析', 'rt.is.h': '承压的滨水区',
+    'rt.is.p': '临水的街道被汽车占据，低矮的码头在风暴中被淹，绿地零散分布。随着海平面上升，更多岸线将没入水中。',
+    'rt.is.walk': '步行', 'rt.is.flood': '洪水', 'rt.is.green': '绿地',
+    'rt.is.sea': '现状与未来情景下的海平面',
+    'rt.s0': '2024 年常态海平面', 'rt.s1': '2024 年最高海平面', 'rt.s2': '2050 年海平面', 'rt.s3': '2100 年海平面',
+    'rt.st.e': '策略', 'rt.st.h': '三个阶段的防护',
+    'rt.st.1h': '封闭式防护', 'rt.st.1': '堤坝和挡水墙，城市照常运转。',
+    'rt.st.2h': '向海与开放式防护', 'rt.st.2': '岛屿与向海圩田、风暴潮屏障，为水留出空间。',
+    'rt.st.3h': '顺应水流', 'rt.st.3': '随水位上升抬高或漂浮的建筑，逐步把土地还给大海。',
+    'rt.tk.e': '工具箱', 'rt.tk.h': '工具箱',
+    'rt.tk.p': '无障碍、绿地和滨水三类模块（天桥、公交站、自行车点、平台、座椅、花园、坡地、滑板、商店、媒体、遮蔽座席），与六种岸线护岸类型组合，布置在岸线上。',
+    'rt.dw.plan': '总平面：滨水路线、逐级下降的岸线与其后的公园', 'rt.dw.axon': '轴测图：从南面看南港', 'rt.dw.render': '工具箱模块',
+    'rt.ex.e': '分层', 'rt.ex.h': '滨水区由哪些层组成',
+    'rt.ex.route': '滨水路线', 'rt.ex.road': '道路网', 'rt.ex.green': '公园、湿地与台地', 'rt.ex.base': '建筑与地面',
+    'rt.sl.e': '海平面情景', 'rt.sl.h': '设计后不同地形的海平面',
+    'rt.t0': '2024<br>常态', 'rt.t1': '2024<br>最高', 'rt.t2': '2050', 'rt.t3': '2100',
+    'rt.sl.p': '拖动滑条抬高海面。台地和湿地逐级被水淹没，其后的街道保持干燥。',
+    'rt.n.wetland': '湿地公园', 'rt.n.park': '绿色公园', 'rt.n.market': '集市广场',
   },
 };
 window.TAGS_EN = {
   'tag.museum': 'Art Center · Museum', 'tag.gallery': 'Gallery · Workshop', 'tag.hotel': 'Conference Hotel',
   'tag.soho': 'SOHO Complex', 'tag.heritage': 'Commercial · Restaurant (heritage)', 'tag.truss': 'Link · Truss', 'tag.canopy': 'Curved Roof',
+  'rt.n.wetland': 'Wetland Park', 'rt.n.park': 'Green Park', 'rt.n.market': 'Market Square',
 };
 
 (function () {
