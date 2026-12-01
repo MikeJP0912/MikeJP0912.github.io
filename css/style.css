@@ -77,7 +77,9 @@ html[lang="zh"] .prologue .lead { letter-spacing: 0; line-height: 1.45; }
 .tag.dark::after { border-top-color: var(--ink); }
 /* location map over the 3D view; plane is the Illustrator artboard (2694 x 1266 px), moved by JS */
 .map { position: absolute; inset: 0; overflow: hidden; background: var(--bg); opacity: 0; visibility: hidden; pointer-events: none; }
-.map-plane { position: absolute; left: 0; top: 0; width: 2694px; height: 1847px; transform-origin: 0 0; will-change: transform; }
+/* no will-change here: zoomed in to the site the plane is ~9000 px wide, and keeping that as its own GPU layer left the
+   district sheet and the collage unpainted when the map came back on the way up from the 3D model */
+.map-plane { position: absolute; left: 0; top: 0; width: 2694px; height: 1847px; transform-origin: 0 0; }
 .map-plane img { position: absolute; display: block; }
 .map-plane img[data-layer="collage"] { opacity: 0; }
 /* explode phase: labels drawn like the portfolio diagram (red dashed frames) */

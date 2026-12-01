@@ -1659,7 +1659,10 @@ function updateDistrict(tl) {
   else if (mapWide && !tl.ch && tl.u < 0.29) on = ramp(tl.u, 0.16, 0.18);
   distEl.style.opacity = on.toFixed(3);
   distEl.style.visibility = on > 0.001 ? 'visible' : 'hidden';
-  distEl.style.transform = tl.ch === 'district' && distSlide < 1 ? `translateY(${((1 - distSlide) * distGap).toFixed(1)}px)` : '';
+  // no transform at all once it has arrived (wide screens: never)
+  const dy = tl.ch === 'district' && distSlide < 1 ? (1 - distSlide) * distGap : 0;
+  const tf = dy > 0.5 ? `translateY(${dy.toFixed(1)}px)` : '';
+  if (distEl.style.transform !== tf) distEl.style.transform = tf;
   if (on <= 0.001) return;
   // during the chapter (narrow) or on the way in with the caption (wide); complete while it fades after
   const t = tl.ch === 'district' ? (mapWide ? 1 : tl.t) : !tl.ch && tl.u > 0.29 ? 1 : ramp(tl.u, 0.15, 0.27);
