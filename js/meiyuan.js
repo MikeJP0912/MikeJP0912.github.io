@@ -1626,7 +1626,7 @@ function placeCamera({ yaw, pitch, dist, tgt, cut = dist + 400, back = 9000 - di
 // at = base-timeline moment the chapter plays at, len = its scroll length (in base-timeline units), stops = local
 // positions the next-scene arrow halts at
 const CHAPTERS = [
-  { id: 'district', at: 0.29,  len: 0.20, stops: [0.28, 0.8] }, // 0-0.5 the six themes, 0.5-1 site & people
+  { id: 'district', at: 0.29,  len: 0.10, stops: [0.56] }, // the six themes
   { id: 'roofgen',  at: 0.54,  len: 0.15, stops: [0.29, 0.57, 0.90] }, // each stop: that step finished, its label still on
   { id: 'zoning',   at: 0.69,  len: 0.10, stops: [0.84] },
   { id: 'flow',     at: 0.975, len: 0.08, stops: [0.6] }, // all four families drawn together
@@ -1665,16 +1665,17 @@ function updateDistrict(tl) {
   // the six themes sit below the location map (wide screens: one row on the same page; narrow: the sheet slides up
   // over the map like the next page); once read they fade off the map, which then zooms back in to the 3D plan
   let on = 0;
-  // gone once the people page has slid over it (2nd half of the chapter), so it does not show again as that fades
-  if (tl.ch === 'district') on = 1 - ramp(tl.t, 0.55, 0.57); // distSlide / distGap are set by updateMap just before
+  if (tl.ch === 'district') on = 1; // distSlide / distGap are set by updateMap just before
+  // after the chapter the themes fade off, so the map comes back alone before it zooms in to the 3D plan
+  else if (!tl.ch && tl.u > 0.29) on = 1 - ramp(tl.u, 0.29, 0.302);
   // wide screens: the themes come in beside the map together with its caption, so the map never stands alone
   else if (mapWide && !tl.ch && tl.u < 0.29) on = ramp(tl.u, 0.16, 0.18);
   distEl.style.opacity = on.toFixed(3);
   distEl.style.visibility = on > 0.001 ? 'visible' : 'hidden';
   distEl.style.transform = tl.ch === 'district' && distSlide < 1 ? `translateY(${((1 - distSlide) * distGap).toFixed(1)}px)` : '';
   if (on <= 0.001) return;
-  // first half of the chapter (narrow) or on the way in with the caption (wide); complete while it fades after
-  const t = tl.ch === 'district' ? (mapWide ? 1 : Math.min(1, tl.t / 0.5)) : ramp(tl.u, 0.15, 0.27);
+  // during the chapter (narrow) or on the way in with the caption (wide); complete while it fades after
+  const t = tl.ch === 'district' ? (mapWide ? 1 : tl.t) : !tl.ch && tl.u > 0.29 ? 1 : ramp(tl.u, 0.15, 0.27);
   // the six themes as one sheet: cards come up one after another, each layer wipes in over its base map
   dCards.forEach((c, i) => {
     const v = ramp(t, 0.09 + i * 0.045, 0.19 + i * 0.045);
@@ -1682,26 +1683,6 @@ function updateDistrict(tl) {
     c.style.transform = v < 1 ? `translateY(${((1 - v) * 10).toFixed(1)}px)` : 'none';
     const w = ramp(t, 0.14 + i * 0.045, 0.30 + i * 0.045);
     if (dLayers[i]) dLayers[i].style.clipPath = w < 1 ? `inset(0 ${((1 - w) * 100).toFixed(1)}% 0 0)` : '';
-  });
-}
-// second half of the chapter: the site & people page slides up over the map like the next page; it fades with the
-// themes after the chapter, so the map comes back before it zooms in to the 3D plan
-const peopleEl = document.getElementById('meiyuanPeople');
-const pParts = peopleEl ? [...peopleEl.querySelectorAll('.u-row, .u-progs')] : [];
-function updatePeople(tl) {
-  if (!peopleEl) return;
-  let on = 0, slide = 1, t = 1;
-  if (tl.ch === 'district') { t = ramp(tl.t, 0.5, 1); slide = ramp(tl.t, 0.5, 0.56); on = slide > 0 ? 1 : 0; }
-  else if (!tl.ch && tl.u > 0.29) on = 1 - ramp(tl.u, 0.29, 0.302);
-  peopleEl.style.opacity = on.toFixed(3);
-  peopleEl.style.visibility = on > 0.001 ? 'visible' : 'hidden';
-  const e = slide * slide * (3 - 2 * slide);
-  peopleEl.style.transform = e < 1 ? `translateY(${((1 - e) * canvas.clientHeight).toFixed(1)}px)` : '';
-  if (on <= 0.001) return;
-  pParts.forEach((el, i) => {
-    const v = ramp(t, 0.1 + i * 0.06, 0.24 + i * 0.06);
-    el.style.opacity = v.toFixed(3);
-    el.style.transform = v < 1 ? `translateY(${((1 - v) * 10).toFixed(1)}px)` : 'none';
   });
 }
 // ---------- portfolio drawings (the story's tail): turn + zoom onto each drawing's own view, then it fades in ----------
@@ -1795,7 +1776,7 @@ function showChap(id, on) {
   el.style.transform = `translateY(${((1 - on) * 14).toFixed(1)}px)`;
 }
 function updateChapters(tl) {
-  updateDistrict(tl); updatePeople(tl);
+  updateDistrict(tl);
   // generation logic: collapse, then axes -> truss -> roof
   const g = chapterIn(tl, 'roofgen');
   showChap('roofgen', g);
@@ -1903,7 +1884,7 @@ function applyState(Pn) {
     const a = +c.dataset.from, b = +c.dataset.to, f = 0.02;
     // wide screens: the map caption stays in its side column through the district row, and fades as card 05 zooms
     const o = mapWide && c === mapCap
-      ? clamp01((P - a) / f) * (tl.ch === 'district' ? 1 - ramp(tl.t, 0.5, 0.53) : tl.ch || P > 0.29 ? 0 : 1)
+      ? clamp01((P - a) / f) * (tl.ch === 'district' ? 1 : tl.ch ? 0 : P > 0.29 ? 1 - ramp(P, 0.29, 0.302) : 1)
       : clamp01((P - a) / f) * clamp01((b - P) / f) * (1 - chv.any);
     c.style.opacity = o.toFixed(3);
     const y = (1 - o) * 24;
@@ -1946,7 +1927,7 @@ function updateMap(P) {
   }
   const sFit = Math.min((x1 - x0) / MAP_W, (y1 - y0) / MAP_H);
   // narrow: the district sheet follows right under the fitted map, like the next page: both move up by the map's bottom edge
-  distSlide = !wide && ch === 'district' ? ramp(chapterNow.t, 0, 0.04) : 0;
+  distSlide = !wide && ch === 'district' ? ramp(chapterNow.t, 0, 0.08) : 0;
   distGap = wide ? 0 : Math.min(h, (y0 + y1) / 2 + MAP_H * sFit / 2 + 28);
   mapEl.style.transform = distSlide > 0 ? `translateY(${(-distSlide * distGap).toFixed(1)}px)` : '';
   mapCover = on > 0.999;
@@ -2018,9 +1999,10 @@ window.addEventListener('scroll', () => { readScroll(); needsRender = true; }, {
 window.addEventListener('resize', resize);
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 // ---------- normal scrolling + a "next scene" arrow on the right that glides to the next preset scene ----------
-// stops: opening axon · full location map · aerial · roof + truss lifted · full explode · close-up · masterplan
+// stops: opening axon · full location map · aerial · roof + truss lifted · the roof-and-truss caption after the
+// generation logic · full explode · close-up · masterplan
 // (base-timeline moments, mapped through the inserted chapters, plus every chapter's own steps)
-const STOPS = [...[0, 0.275, 0.42, 0.54, 0.69, 0.84, 0.975].map(u => toP(u)),
+const STOPS = [...[0, 0.275, 0.42, 0.54, 0.555, 0.69, 0.84, 0.975].map(u => toP(u)),
   ...CHAPTERS.flatMap(c => c.stops.map(t => toP(c.at, c.id, t))), 1].sort((a, b) => a - b);
 const STOP_MAP = toP(0.275);
 let tween = null;

@@ -45,6 +45,9 @@ a { color: inherit; }
 .hero-title { font-size: clamp(64px, 13vw, 180px); font-weight: 600; letter-spacing: -0.045em; margin: 0; line-height: 1; }
 .hero-sub { font-size: clamp(20px, 2.6vw, 30px); font-weight: 500; margin: 18px 0 4px; }
 .hero-meta { color: var(--muted); margin: 0; }
+.hero-mail { margin: 6px 0 0; font-size: 15px; }
+.hero-mail a, .foot a.mail { color: var(--red); text-decoration: none; }
+.hero-mail a:hover, .foot a.mail:hover { text-decoration: underline; }
 .scroll-cue { margin-top: 64px; width: 22px; height: 36px; border: 1.5px solid var(--muted); border-radius: 12px; position: relative; }
 .scroll-cue span { position: absolute; left: 50%; top: 7px; width: 3px; height: 7px; margin-left: -1.5px; border-radius: 2px; background: var(--muted); animation: cue 1.8s infinite; }
 @keyframes cue { 0% { opacity: 0; transform: translateY(0); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(12px); } }
@@ -122,31 +125,18 @@ html[lang="zh"] .chap h3 { letter-spacing: 0; }
 .d-keys i { flex: none; width: 14px; height: 10px; border-radius: 2px; background: var(--c); }
 .d-keys i.dot { width: 10px; height: 10px; border-radius: 50%; margin: 0 2px; }
 .d-keys i.line { width: 22px; height: 4px; border-radius: 2px; }
-/* site & people: second page of the existing-conditions chapter */
-.people { position: absolute; inset: 0; background: var(--bg); opacity: 0; visibility: hidden; pointer-events: none;
-  display: flex; flex-direction: column; gap: clamp(10px, 1.6vh, 18px); padding: 68px clamp(60px, 6vw, 110px) 20px clamp(16px, 4vw, 64px); }
-.u-grid { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.u-grid figure { margin: 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
-.u-grid figcaption { font-size: 12px; color: #5d5d61; border-top: 1px solid var(--line); padding-top: 6px; }
-/* four user groups 2 x 2, the eight programmes in a strip below */
-.u-users { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)) auto;
-  gap: clamp(10px, 2vh, 22px) clamp(20px, 3vw, 48px); }
-.u-row { min-height: 0; display: grid; grid-template-columns: auto 1fr; gap: clamp(12px, 1.4vw, 22px); align-items: center; border-top: 1px solid var(--line); padding-top: 10px; }
-.u-row img { height: 100%; max-height: 240px; aspect-ratio: 1; object-fit: cover; }
-.u-row strong { display: block; font-size: 17px; font-weight: 600; color: #ef3e6b; }
-.u-row p { margin: 4px 0 6px; font-size: 14px; line-height: 1.45; color: #3b3b3e; }
-.u-row em { display: block; font-style: normal; font-size: 12.5px; line-height: 1.4; color: #6d6d70; }
-.u-progs { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; }
-.u-progs figure { gap: 3px; }
-.u-progs img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
-.u-progs figcaption { border: 0; padding: 0; font-size: 10.5px; line-height: 1.2; }
-/* portfolio drawings after the 3D story */
 /* portfolio drawings at the end of the story (meiyuan.js places each one exactly where the 3D view lines up with it) */
 .dwings { position: absolute; inset: 0; background: var(--bg); opacity: 0; visibility: hidden; pointer-events: none; }
 .dwings figure { position: absolute; left: 0; top: 0; margin: 0; display: none; }
 .dwings img { display: block; width: 100%; height: auto; }
 .dwings figcaption { display: flex; gap: 12px; align-items: baseline; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 14px; color: #3b3b3e; }
 .dwings figcaption b { font-size: 11px; font-weight: 600; letter-spacing: .08em; color: #ef3e6b; }
+/* the axonometric plan's key (numbers = buildings, letters = open spaces), over the city in its top-left corner */
+.dw-key { position: absolute; left: 0; top: 0; display: grid; grid-template-columns: auto auto; gap: 0 22px;
+  background: rgba(244, 243, 240, .92); padding: 10px 14px; border-radius: 0 0 10px 0; }
+.dw-key ol { list-style: none; margin: 0; padding: 0; }
+.dw-key li { display: flex; gap: 7px; font-size: 12.5px; line-height: 1.55; color: #3b3b3e; white-space: nowrap; }
+.dw-key li b { min-width: 16px; text-align: right; font-weight: 600; color: #b8122e; }
 /* wide screens (class set by meiyuan.js): one page — left column: caption, then the six themes 2 x 3 below it;
    right: the map + collage at full height (meiyuan.js fits it right of the column and sets the sheet's top under the caption) */
 .map-wide { --lp: clamp(24px, 3vw, 56px); --lw: clamp(320px, 26vw, 520px); }
@@ -232,6 +222,8 @@ html[lang="zh"] .cap-title h2 { letter-spacing: 0; }
 .triad .tri-ico { grid-row: span 2; width: 64px; height: 40px; object-fit: contain; mix-blend-mode: multiply; }
 .triad b { color: var(--red); font-size: 14px; letter-spacing: .02em; }
 .triad span { font-size: 15px; color: #3b3b3e; }
+/* a caption parked top-left, clear of the site in the middle of the view */
+.cap.cap-tl { top: 70px; bottom: auto; }
 
 .progress { position: absolute; right: 18px; top: 50%; width: 2px; height: 120px; margin-top: -60px; background: rgba(0,0,0,.1); border-radius: 2px; overflow: hidden; }
 .progress i { display: block; width: 100%; height: 0; background: var(--red); }
@@ -276,16 +268,9 @@ html[lang="zh"] .cap-title h2 { letter-spacing: 0; }
   .d-card .d-keys span { font-size: 9.5px; gap: 4px; line-height: 1.2; }
   .d-card .d-keys i { width: 9px; height: 7px; }
   .d-card .d-keys i.dot { width: 7px; height: 7px; }
-  .people { padding: 58px 12px 12px; gap: 8px; }
-  .u-users { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(4, minmax(0, 1fr)) auto; gap: 6px; }
-  .u-row { gap: 10px; padding-top: 6px; }
-  .u-row img { max-height: 110px; }
-  .u-row strong { font-size: 14px; }
-  .u-row p { font-size: 12px; margin: 2px 0; }
-  .u-row em { font-size: 10.5px; }
-  .u-progs { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding-top: 4px; }
-  .u-progs figcaption { font-size: 9.5px; }
-  .u-grid figcaption { font-size: 10.5px; padding-top: 3px; }
+  .dw-key { position: static; margin-top: 8px; padding: 0; background: none; gap: 0 14px; }
+  .dw-key li { font-size: 11px; line-height: 1.45; }
+  .cap.cap-tl { top: 58px; }
   .dwings figcaption { font-size: 12.5px; }
   .triad li { grid-template-columns: 44px 1fr; column-gap: 10px; }
   .triad .tri-ico { width: 44px; height: 28px; }
