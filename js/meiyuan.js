@@ -70,8 +70,9 @@ const SKY_TOP = new THREE.Color(0x5d8fcc), SKY_HORIZON = new THREE.Color(0xdbe5e
 // [colour, alpha for transparent layers]; everything not listed is off-white massing.
 const PAPER = 0xf5f5f2, RED = 0xc1121f;
 const DIAG_COLS = {
-  hb_roof: [0xe4e3df], hb_window: [0x8e8e8e], hb_glass: [0xb9bec2],
-  soho_glass: [0xdfe4e7, 0.35], ht_glass: [0xdfe4e7, 0.35], deck_glass: [0xdfe4e7, 0.35], mus_glass: [0xe8ecee, 0.55],
+  // the site's buildings are fully opaque in the diagram, glass included
+  hb_roof: [0xe4e3df], hb_window: [0x8e8e8e], hb_glass: [0xb9bec2, 1],
+  soho_glass: [0xdfe4e7, 1], ht_glass: [0xdfe4e7, 1], deck_glass: [0xdfe4e7, 1], mus_glass: [0xe8ecee, 1],
   mus_green: [0xdfe3d5], mus_perf: [0xd4d4d2], ht_louver: [0xc4c4c2], ht_rod: [0xc4c4c2], ht_entry: [0xb0b0ae],
   truss: [RED], canopy: [RED], canopySkin: [0xa3121c, 0.7], // the roof is 70% opaque in the diagram only
   paving: [0xecebe7], ctx_ground: [0xf1f0ec], ctx_sidewalk: [0xe6e5e1], ctx_road: [0xd6d5d1],
@@ -1048,7 +1049,6 @@ loader.load('assets/models/meiyuan.glb', gltf => {
     mesh.applyMatrix4(m.matrixWorld);
     if (!groups[group]) { groups[group] = new THREE.Group(); groups[group].name = group; model.add(groups[group]); }
     groups[group].add(mesh);
-    if (FADE_GROUPS.has(group)) { mat.userData.op0 = mat.opacity; mat.userData.tr0 = mat.transparent; fadeMats.push(mat); }
     // the shadow pass gets the same reveal / growth, so a hidden truss or a flat roof casts no full-size shadow
     if (group === 'truss') { addTrussReveal(mat); mesh.customDepthMaterial = TRUSS_DEPTH; }
     if (group === 'canopy') { addRoofGrow(mat); mesh.customDepthMaterial = ROOF_DEPTH; }
@@ -1440,19 +1440,6 @@ const AXES_XRAY = AXES.map(m => {
   x.frustumCulled = false; x.renderOrder = 40; axisGroup.add(x);
   return x;
 });
-// while the axes play every building on the site turns 80 % opaque, so the axes show through them
-const FADE_GROUPS = new Set(['heritage', 'museum', 'gallery', 'hotel', 'soho', 'other']);
-const fadeMats = [];
-let buildingFade = 0;
-function setBuildingFade(v) {
-  if (Math.abs(v - buildingFade) < 1e-4) return;
-  buildingFade = v;
-  for (const m of fadeMats) {
-    const tr = m.userData.tr0 || v > 0;
-    if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; }
-    m.opacity = m.userData.op0 * (1 - 0.2 * v);
-  }
-}
 // circulation: drawn over the plan (no depth test), each family revealed in turn, then running
 const flowGroup = new THREE.Group(); flowGroup.visible = false; scene.add(flowGroup);
 // vehicle loop on the road centrelines, measured from the model's road / sidewalk meshes:
@@ -1792,13 +1779,13 @@ function updateChapters(tl) {
       m.material.uniforms.uReveal.value = axes; // all three axes together
       m.material.uniforms.uOpacity.value = (1 - ramp(t, 0.92, 1)) * 0.95;
     });
+    // buildings stay opaque; while the axes play (step 01) the parts behind them show lighter through them
     const fade = ramp(t, 0.04, 0.1) * (1 - ramp(t, 0.31, 0.35));
-    setBuildingFade(fade); // see-through while the axes play (step 01)
     AXES_XRAY.forEach(x => { x.material.uniforms.uDim.value = 0.55 * fade; x.visible = fade > 0.001; });
     const step = t < 0.31 ? 0 : t < 0.6 ? 1 : 2;
     chapEls.roofgen?.querySelectorAll('.d-steps li').forEach((li, i) => li.classList.toggle('on', i === step));
   } else {
-    TRUSS_R.value = 1e5; ROOF_GROW.value = 1; axisGroup.visible = false; setBuildingFade(0);
+    TRUSS_R.value = 1e5; ROOF_GROW.value = 1; axisGroup.visible = false;
     if (groups.canopy) groups.canopy.visible = true;
   }
   if (groups.canopy) ROOF_BASE.value = 0.8 + groups.canopy.position.y;
