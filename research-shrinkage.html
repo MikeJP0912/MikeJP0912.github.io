@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>04 Perforated Urban Shrinkage Re-identification · Jiajun Peng</title>
+  <meta name="description" content="Multi-source spatiotemporal re-identification of fine-grained perforated urban shrinkage across 500 m grids in Nanjing.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=26">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html">JIAJUN PENG</a>
+    <div class="top-switch" aria-label="Portfolio sections">
+      <a href="design.html" data-i18n="nav.design">Design</a>
+      <a href="research.html" class="active" data-i18n="nav.research">Research</a>
+    </div>
+    <nav class="topnav" aria-label="Research topics">
+      <a href="research-carbon.html" data-i18n="res.nav1">Carbon Neutrality</a>
+      <a href="research-park.html" data-i18n="res.navPark">Park Equity</a>
+      <a href="research-nepal.html" data-i18n="res.navNepal">ARP Nepal</a>
+      <a href="research-shrinkage.html" class="is-cur" aria-current="page" data-i18n="res.nav2">Urban Shrinkage</a>
+    </nav>
+    <button class="lang" id="langToggle" aria-label="Switch language">中文</button>
+  </header>
+
+  <main id="top" class="res-page res-single-page">
+    <nav class="proj-crumb" aria-label="Breadcrumb">
+      <a href="research.html" data-i18n="ui.backRes">← All Research Topics</a>
+      <span>04 / 04</span>
+    </nav>
+
+    <!-- =======================================================================
+         TOPIC 04 : PERFORATED URBAN SHRINKAGE RE-IDENTIFICATION (COMPLETE STUDY)
+         ======================================================================= -->
+    <article class="res-topic is-standalone sh-study" id="shrinkage">
+      <header class="res-topic-head">
+        <div class="res-meta">
+          <span class="res-num">04</span>
+          <span class="res-tag" data-i18n="sh.meta">Multi-source Geospatial Analytics · Nanjing, China · 2023</span>
+        </div>
+        <h2 data-i18n="sh.title">Perforated Urban Shrinkage Re-identification</h2>
+        <p class="res-sub" data-i18n="sh.subtitle">Identifying Fine-Grained Contraction within Rapidly Growing Metropolises via Multi-Source Spatiotemporal Data</p>
+        <p class="res-abstract" data-i18n="sh.abstract">While over 900 Chinese cities (~30%) experience urban shrinkage, domestic studies remain constrained by decadal census intervals, coarse administrative units, and a narrow focus on post-industrial Northeast China. Taking Nanjing — an affluent, rapidly expanding metropolis — as an empirical case, this study constructs a three-stage “Dual-scale Identification → Field Case Validation → Multi-source Re-identification” framework at a 500 m grid resolution, uncovering a pervasive pattern of perforated shrinkage hidden beneath aggregate urban growth.</p>
+      </header>
+
+      <!-- KEY METRICS -->
+      <div class="sh-kpis">
+        <div class="sh-kpi">
+          <strong>120 <small data-i18n="sh.kpi1.u">months</small></strong>
+          <span data-i18n="sh.kpi1.d">NPP-VIIRS nighttime light series (2012–2020) across 26,000+ grid cells (500 m)</span>
+        </div>
+        <div class="sh-kpi">
+          <strong>7 <small data-i18n="sh.kpi2.u">sources</small> · 7.6M+</strong>
+          <span data-i18n="sh.kpi2.d">Demographic, economic, and physical-space geospatial records integrated</span>
+        </div>
+        <div class="sh-kpi">
+          <strong>3 <small data-i18n="sh.kpi3.u">key indicators</small></strong>
+          <span data-i18n="sh.kpi3.d">Validated via dual-coupling tests: daily-life POIs, shopping POIs &amp; housing price</span>
+        </div>
+        <div class="sh-kpi">
+          <strong>6 <small data-i18n="sh.kpi4.u">clusters</small> · 33 <small data-i18n="sh.kpi4.u2">sites</small></strong>
+          <span data-i18n="sh.kpi4.d">Perforated shrinkage pockets identified across 10 districts in Nanjing</span>
+        </div>
+      </div>
+
+      <!-- SECTION A : WORKFLOW -->
+      <section class="sh-block">
+        <div class="sh-sec-head">
+          <p class="d-eyebrow" data-i18n="sh.s1.e">01 · Methodology</p>
+          <h3 data-i18n="sh.s1.h">Three-stage re-identification workflow</h3>
+          <p data-i18n="sh.s1.p">Unlike classic “doughnut” hollowing, shrinkage in developed Chinese cities manifests as scattered perforations across both aging cores and over-expanded new towns. Because a single demographic or remote-sensing proxy misses complex mixed-use neighborhoods, our workflow closes the loop through field diagnostics and multi-source feedback.</p>
+        </div>
+
+        <div class="wf-board" aria-label="Three-stage research workflow">
+          <!-- Stage 1 -->
+          <div class="wf-stage">
+            <div class="wf-badge"><b>Stage I</b><span data-i18n="sh.wf.s1">Round-1 Dual-scale Identification</span></div>
+            <div class="wf-cols">
+              <div class="wf-node">
+                <strong data-i18n="sh.wf.census">6th &amp; 7th Census Data</strong>
+                <em data-i18n="sh.wf.census.m">Boundary alignment &amp; GIS spatial join → Street-level shrinkage</em>
+              </div>
+              <div class="wf-node">
+                <strong data-i18n="sh.wf.ntl">Monthly Nighttime Light</strong>
+                <em data-i18n="sh.wf.ntl.m">Python seasonal algorithm (Slope + Z) → 500 m grid shrinkage</em>
+              </div>
+              <div class="wf-node wf-aux">
+                <strong data-i18n="sh.wf.od">Resident OD Survey</strong>
+                <em data-i18n="sh.wf.od.m">172 valid questionnaires verifying intra-city out-migration</em>
+              </div>
+            </div>
+            <div class="wf-merge" data-i18n="sh.wf.r1">Overlay Comparison → High-confidence · To-be-verified · Old-city Missing Zones</div>
+          </div>
+
+          <!-- Stage 2 -->
+          <div class="wf-stage">
+            <div class="wf-badge"><b>Stage II</b><span data-i18n="sh.wf.s2">Empirical Case Validation</span></div>
+            <div class="wf-cols wf-cols-2">
+              <div class="wf-node">
+                <strong data-i18n="sh.wf.ind">Typical Industrial Shrinkage (26%)</strong>
+                <em data-i18n="sh.wf.ind.m">Rigid industry &amp; extensive parcels → Land vacancy &amp; vitality loss</em>
+              </div>
+              <div class="wf-node">
+                <strong data-i18n="sh.wf.res">Typical Residential Shrinkage (64%)</strong>
+                <em data-i18n="sh.wf.res.m">Building aging &amp; amenity deficit → Housing vacancy &amp; price decline</em>
+              </div>
+            </div>
+            <div class="wf-merge" data-i18n="sh.wf.sym">Field Research → 5 Contraction Symptoms Mapped to 5 Spatial &amp; Economic Datasets</div>
+          </div>
+
+          <!-- Stage 3 -->
+          <div class="wf-stage">
+            <div class="wf-badge"><b>Stage III</b><span data-i18n="sh.wf.s3">Multi-source Shrinkage Re-identification</span></div>
+            <div class="wf-pills">
+              <span data-i18n="sh.wf.d1">Land Use</span>
+              <span data-i18n="sh.wf.d2">Road Network</span>
+              <span data-i18n="sh.wf.d3">Building Footprints</span>
+              <span class="on" data-i18n="sh.wf.d4">POI Amenities ★</span>
+              <span class="on" data-i18n="sh.wf.d5">Housing Price ★</span>
+            </div>
+            <div class="wf-merge wf-final" data-i18n="sh.wf.r2">Dual-coupling Indicator Screening → Round-2 Overlay → Final Perforated Shrinkage Map</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION B : ROUND-1 DUAL-SCALE IDENTIFICATION (INTERACTIVE TABS) -->
+      <section class="sh-block">
+        <div class="sh-sec-head">
+          <p class="d-eyebrow" data-i18n="sh.s2.e">02 · Round-1 Identification</p>
+          <h3 data-i18n="sh.s2.h">Cross-verifying street census, migration OD, and monthly nighttime lights</h3>
+        </div>
+
+        <div class="sh-tabs" role="tablist" aria-label="Round-1 identification views">
+          <button type="button" class="sh-tab active" role="tab" aria-selected="true" data-sh-tab="census" data-i18n="sh.t.tab1">01 · Street Census</button>
+          <button type="button" class="sh-tab" role="tab" aria-selected="false" data-sh-tab="od" data-i18n="sh.t.tab2">02 · Migration OD Survey</button>
+          <button type="button" class="sh-tab" role="tab" aria-selected="false" data-sh-tab="ntl" data-i18n="sh.t.tab3">03 · Monthly NTL Algorithm</button>
+          <button type="button" class="sh-tab" role="tab" aria-selected="false" data-sh-tab="overlay" data-i18n="sh.t.tab4">04 · Dual-scale Overlay</button>
+        </div>
+
+        <!-- Panel 1: Census -->
+        <div class="sh-panel active" data-sh-panel="census">
+          <div class="sh-split">
+            <div class="sh-copy">
+              <h4 data-i18n="sh.p1.h">81% of shrinking subdistricts cluster in the historic core</h4>
+              <p data-i18n="sh.p1.p">Harmonizing boundary adjustments between the 6th and 7th National Censuses (2010–2020) reveals 16 subdistricts with severe population loss (10-year decline ≥ 30%). Thirteen of them (81%) concentrate in the three historic districts — Xuanwu, Gulou, and Qinhuai (including Meiyuan Xincun, Xiaguan, Hunan Road, Chaotiangong, and Fuzimiao) — while 3 (19%) sit in outer suburbs. Meanwhile, new districts such as Jianye and Pukou show rapid aggregate growth (≥ 30%).</p>
+              <div class="d-keys sh-legend">
+                <span><i style="--c:#2780f0"></i><em data-i18n="sh.p1.k1">Shrinking subdistricts (pop. ratio 0.26–0.70, decline ≥ 30%)</em></span>
+                <span><i style="--c:#ffffff;border:1px solid #bbb"></i><em data-i18n="sh.p1.k2">Stable subdistricts (pop. ratio 0.70–1.30)</em></span>
+                <span><i style="--c:#ef2929"></i><em data-i18n="sh.p1.k3">Growing subdistricts (pop. ratio 1.30–7.57, growth ≥ 30%)</em></span>
+              </div>
+            </div>
+            <figure class="sh-fig sh-fig-tall">
+              <img src="assets/research/shrinkage/census_street.webp" alt="Nanjing street-level population change rate between 2010 and 2020" loading="lazy" decoding="async" data-zoom>
+              <figcaption data-i18n="sh.p1.cap">Street-level population change ratio across Nanjing (2010–2020). Click image to enlarge.</figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <!-- Panel 2: OD Survey -->
+        <div class="sh-panel" data-sh-panel="od">
+          <div class="sh-split">
+            <div class="sh-copy">
+              <h4 data-i18n="sh.p2.h">Aggregate street growth does not mean zero internal shrinkage</h4>
+              <p data-i18n="sh.p2.p">To test demographic flows on the ground, we sampled 1% of households in newly built communities within two high-growth subdistricts (Yanziji and Shuangzha), collecting 197 questionnaires (172 valid) to map residential Origin–Destination (OD) trajectories over the past decade.</p>
+              <p data-i18n="sh.p2.p2">While 42% of movers originated from the old city (Xuanwu 19%, Gulou 14%, Qinhuai 9%), 19% moved out of fast-growing new districts (Jianye, Yuhuatai) and 15% relocated within new districts — proving that expanding subdistricts still harbor localized contraction.</p>
+              <div class="sh-bars" aria-label="Origin breakdown of surveyed residents">
+                <p class="sh-bars-title" data-i18n="sh.p2.bt">Origin distribution of surveyed households (n = 172)</p>
+                <div class="sh-bar-row"><span data-i18n="sh.p2.b1">Old City Core</span><div class="sh-bar-track"><i style="width:42%;--c:#7a1019"></i></div><b>42%</b></div>
+                <div class="sh-bar-row"><span data-i18n="sh.p2.b2">Outer Suburbs</span><div class="sh-bar-track"><i style="width:19%;--c:#c11f2f"></i></div><b>19%</b></div>
+                <div class="sh-bar-row"><span data-i18n="sh.p2.b3">New Districts</span><div class="sh-bar-track"><i style="width:19%;--c:#e27c86"></i></div><b>19%</b></div>
+                <div class="sh-bar-row"><span data-i18n="sh.p2.b4">Intra-district</span><div class="sh-bar-track"><i style="width:15%;--c:#efaab1"></i></div><b>15%</b></div>
+                <div class="sh-bar-row"><span data-i18n="sh.p2.b5">Outside Province</span><div class="sh-bar-track"><i style="width:5%;--c:#f6d5d9"></i></div><b>5%</b></div>
+              </div>
+            </div>
+            <div class="sh-od-pair">
+              <figure class="sh-fig">
+                <img src="assets/research/shrinkage/od_city.webp" alt="City-wide household migration OD trajectories in Nanjing" loading="lazy" decoding="async" data-zoom>
+                <figcaption data-i18n="sh.p2.cap1">City-wide OD trajectories</figcaption>
+              </figure>
+              <figure class="sh-fig">
+                <img src="assets/research/shrinkage/od_center.webp" alt="Central urban core migration OD zoom-in" loading="lazy" decoding="async" data-zoom>
+                <figcaption data-i18n="sh.p2.cap2">Central core &amp; new-town OD zoom-in</figcaption>
+              </figure>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 3: Monthly NTL -->
+        <div class="sh-panel" data-sh-panel="ntl">
+          <div class="sh-split">
+            <div class="sh-copy">
+              <h4 data-i18n="sh.p3.h">Seasonal time-series algorithm across 120 monthly NTL rasters</h4>
+              <p data-i18n="sh.p3.p">Nighttime light (NPP-VIIRS) offers monthly temporal cadence and 500 m spatial resolution across 26,000+ pixels in Nanjing. Across three algorithm iterations — Ordinary Linear Regression → Sen’s Slope + Mann–Kendall → Python Seasonal Decomposition — the monthly seasonal model outperformed annual mean/median composites by filtering seasonal luminance noise.</p>
+              <div class="d-keys sh-legend">
+                <span><i style="--c:#33b5ff"></i><em data-i18n="sh.p3.k1"><b>Slope</b>: luminance change rate (severity of contraction or growth)</em></span>
+                <span><i style="--c:#7a11a8"></i><em data-i18n="sh.p3.k2"><b>Z-score</b>: statistical confidence level (purple = high significance)</em></span>
+                <span><i style="--c:#222225"></i><em data-i18n="sh.p3.k3"><b>Trend</b>: direct grid-scale shrinkage pixels extracted from Slope ∩ Z</em></span>
+              </div>
+            </div>
+            <div class="sh-stack-figs">
+              <figure class="sh-fig">
+                <img src="assets/research/shrinkage/ntl_seasonal.webp" alt="Monthly nighttime light Slope, Z confidence, and Trend maps" loading="lazy" decoding="async" data-zoom>
+                <figcaption data-i18n="sh.p3.cap1">Monthly seasonal model: Slope + Z-confidence = 500 m Trend shrinkage pixels</figcaption>
+              </figure>
+              <figure class="sh-fig">
+                <img src="assets/research/shrinkage/ntl_series.webp" alt="120 monthly NPP-VIIRS nighttime light composites from 2013 to 2020" loading="lazy" decoding="async" data-zoom>
+                <figcaption data-i18n="sh.p3.cap2">8-year, 120-issue monthly NPP-VIIRS dataset preprocessing (2013–2020)</figcaption>
+              </figure>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 4: Dual-scale Overlay -->
+        <div class="sh-panel" data-sh-panel="overlay">
+          <div class="sh-copy-wide">
+            <h4 data-i18n="sh.p4.h">Overlaying street and 500 m grid results exposes an old-city blind spot</h4>
+            <p data-i18n="sh.p4.p">Intersecting census subdistricts with NTL shrinkage grids classifies patches into three diagnostic categories — confirming localized contraction inside growing new towns while revealing that nighttime light alone fails to detect depopulating historic neighborhoods masked by commercial lighting.</p>
+          </div>
+          <figure class="sh-fig sh-fig-wide">
+            <img src="assets/research/shrinkage/dual_overlay.webp" alt="Overlay of street-level census shrinkage and 500m grid NTL shrinkage with three diagnostic zone types" loading="lazy" decoding="async" data-zoom>
+          </figure>
+          <div class="sh-tri-cards">
+            <div class="sh-mini-card">
+              <b data-i18n="sh.p4.c1h">01 · High-confidence Zones</b>
+              <span data-i18n="sh.p4.c1">Shrinking subdistrict + internal shrinking grids. Both scales corroborate severe contraction.</span>
+            </div>
+            <div class="sh-mini-card">
+              <b data-i18n="sh.p4.c2h">02 · To-be-verified Zones</b>
+              <span data-i18n="sh.p4.c2">Growing subdistrict + internal shrinking grids. Confirms localized perforation within expanding new districts.</span>
+            </div>
+            <div class="sh-mini-card is-alert">
+              <b data-i18n="sh.p4.c3h">03 · Missing Zones (Old City Gap)</b>
+              <span data-i18n="sh.p4.c3">Shrinking subdistrict + zero NTL shrinking grids. Mixed-use commercial luminance masks residential hollowing — requiring Round-2 multi-source re-identification.</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION C : EMPIRICAL VALIDATION & 7-SOURCE DATA MATRIX -->
+      <section class="sh-block">
+        <div class="sh-sec-head">
+          <p class="d-eyebrow" data-i18n="sh.s3.e">03 · Case Diagnostics &amp; Data Architecture</p>
+          <h3 data-i18n="sh.s3.h">Translating field symptoms into a 7-source spatiotemporal matrix</h3>
+          <p data-i18n="sh.s3.p">Categorizing all 38 Round-1 shrinkage patches across Nanjing shows that residential neighborhoods (64%: 9 aging communities, 11 newly built estates, 4 villa zones) and industrial parks (26%: 10 sites) account for 90% of contraction. Field investigations of representative sites bridged physical symptoms to quantifiable geospatial proxies.</p>
+        </div>
+
+        <div class="sh-case-grid">
+          <div class="sh-case-card">
+            <figure class="sh-case-img">
+              <img src="assets/research/shrinkage/case_residential.webp" alt="Field survey of aging residential community in Nanjing" loading="lazy" decoding="async" data-zoom>
+              <span class="sh-case-badge" data-i18n="sh.c1.badge">64% of Patches · Residential</span>
+            </figure>
+            <div class="sh-case-body">
+              <h4 data-i18n="sh.c1.h">Typical Residential Shrinkage</h4>
+              <p class="sh-case-sites" data-i18n="sh.c1.sites">Cases: Yuhua Xincun · Gongren Xincun · Yanlord Riverbay</p>
+              <p data-i18n="sh.c1.p">Early construction eras and deferred maintenance in old estates — or lagging public services in mono-functional new estates — trigger building deterioration, amenity deficits, declining property valuations, and resident out-migration.</p>
+              <div class="sh-chain" data-i18n="sh.c1.chain">Proxies → Building Age · Service &amp; Retail POIs · Housing Price</div>
+            </div>
+          </div>
+
+          <div class="sh-case-card">
+            <figure class="sh-case-img">
+              <img src="assets/research/shrinkage/case_industrial.webp" alt="Satellite imagery of Jiangbei Chemical Industrial Park" loading="lazy" decoding="async" data-zoom>
+              <span class="sh-case-badge" data-i18n="sh.c2.badge">26% of Patches · Industrial</span>
+            </figure>
+            <div class="sh-case-body">
+              <h4 data-i18n="sh.c2.h">Typical Industrial Shrinkage</h4>
+              <p class="sh-case-sites" data-i18n="sh.c2.sites">Cases: Jiangbei Chemical Industrial Park · Qixia Economic Dev. Zone</p>
+              <p data-i18n="sh.c2.p">Rigid heavy-industry structures, oversized factory parcels, and environmental pollution depress surrounding economic vitality, leaving underutilized or vacant industrial land and surrounding population loss.</p>
+              <div class="sh-chain" data-i18n="sh.c2.chain">Proxies → Built-up Land Use · Road &amp; Intersection Density · POIs</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 7-Source Data Table + Strip -->
+        <div class="sh-table-wrap">
+          <table class="sh-table">
+            <thead>
+              <tr>
+                <th data-i18n="sh.tb.dim">Dimension</th>
+                <th data-i18n="sh.tb.ds">Dataset</th>
+                <th data-i18n="sh.tb.type">Format</th>
+                <th data-i18n="sh.tb.src">Source</th>
+                <th data-i18n="sh.tb.span">Timespan</th>
+                <th data-i18n="sh.tb.int">Min. Interval</th>
+                <th data-i18n="sh.tb.vol">Total Entries</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-i18n="sh.tb.d1">Population</td>
+                <td data-i18n="sh.tb.n1">Census Population</td>
+                <td data-i18n="sh.tb.f1">Subdistrict Vector</td>
+                <td data-i18n="sh.tb.s1">Nanjing Stats Bureau</td>
+                <td>2010–2020</td>
+                <td data-i18n="sh.tb.i10y">10 years</td>
+                <td>210</td>
+              </tr>
+              <tr>
+                <td data-i18n="sh.tb.d1b">Pop. / Economy</td>
+                <td data-i18n="sh.tb.n2">Nighttime Light (NPP)</td>
+                <td data-i18n="sh.tb.f2">500 m Raster</td>
+                <td>EOG</td>
+                <td>2012–2020</td>
+                <td data-i18n="sh.tb.i1m">1 month</td>
+                <td>3,000,000+</td>
+              </tr>
+              <tr>
+                <td data-i18n="sh.tb.d2">Economy</td>
+                <td data-i18n="sh.tb.n3">Housing Price &amp; Age</td>
+                <td data-i18n="sh.tb.f3">Vector Point</td>
+                <td data-i18n="sh.tb.s3">Anjuke</td>
+                <td>2020–2022</td>
+                <td data-i18n="sh.tb.i2y">2 years</td>
+                <td>20,000+</td>
+              </tr>
+              <tr>
+                <td data-i18n="sh.tb.d3">Physical Space</td>
+                <td data-i18n="sh.tb.n4">Building Footprints</td>
+                <td data-i18n="sh.tb.f4">Vector Polygon</td>
+                <td data-i18n="sh.tb.s4">Baidu Maps</td>
+                <td>2018–2020</td>
+                <td data-i18n="sh.tb.i2yb">2 years</td>
+                <td>300,000+</td>
+              </tr>
+              <tr>
+                <td data-i18n="sh.tb.d3b">Physical Space</td>
+                <td data-i18n="sh.tb.n5">Road Network</td>
+                <td data-i18n="sh.tb.f5">Vector Line</td>
+                <td>OpenStreetMap</td>
+                <td>2014–2022</td>
+                <td data-i18n="sh.tb.i2yc">2 years</td>
+                <td>300,000+</td>
+              </tr>
+              <tr>
+                <td data-i18n="sh.tb.d23">Economy / Space</td>
+                <td data-i18n="sh.tb.n6">Points of Interest (POI)</td>
+                <td data-i18n="sh.tb.f6">Vector Point</td>
+                <td data-i18n="sh.tb.s6">AutoNavi (Amap)</td>
+                <td>2012–2020</td>
+                <td data-i18n="sh.tb.i2yd">2 years</td>
+                <td>1,000,000+</td>
+              </tr>
+              <tr>
+                <td data-i18n="sh.tb.d3c">Physical Space</td>
+                <td data-i18n="sh.tb.n7">Land Use Cover</td>
+                <td data-i18n="sh.tb.f7">Raster</td>
+                <td data-i18n="sh.tb.s7">AutoNavi (Amap)</td>
+                <td>2012–2020</td>
+                <td data-i18n="sh.tb.i2ye">2 years</td>
+                <td>3,000,000+</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="sh-strip-pair">
+          <figure class="sh-fig">
+            <img src="assets/research/shrinkage/sources_7strip.webp" alt="Seven geospatial datasets across Nanjing: census, nighttime light, housing price, buildings, road network, POIs, and land use" loading="lazy" decoding="async" data-zoom>
+            <figcaption data-i18n="sh.strip1.cap">Raw spatial distributions of the 7 datasets (Census · NTL · Housing Price · Buildings · Roads · POIs · Land Use)</figcaption>
+          </figure>
+          <figure class="sh-fig">
+            <img src="assets/research/shrinkage/multisource_grid.webp" alt="Vector-to-500m-grid spatial aggregation of multi-source indicators" loading="lazy" decoding="async" data-zoom>
+            <figcaption data-i18n="sh.strip2.cap">Standardizing multi-source vector points, lines, and polygons onto the unified 500 m analysis grid</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <!-- SECTION D : 7-INDICATOR SCREENING (INTERACTIVE EXPLORER) & OLD-CITY GAP FILLING -->
+      <section class="sh-block">
+        <div class="sh-sec-head">
+          <p class="d-eyebrow" data-i18n="sh.s4.e">04 · Indicator Screening &amp; Re-identification</p>
+          <h3 data-i18n="sh.s4.h">Dual-coupling screening across 7 candidate indicators</h3>
+          <p data-i18n="sh.s4.p">Seven candidate indicators were aggregated onto the 500 m grid to extract declining cells and Kernel Density Estimation (KDE) hotspots. An indicator qualifies for Round-2 re-identification only if it passes two spatial coupling tests: (1) city-wide clustering aligns with Round-1 shrinkage trends, and (2) extracted grids cover the field-verified industrial and residential benchmark sites.</p>
+        </div>
+
+        <div class="sh-explorer">
+          <div class="sh-ind-list" role="tablist" aria-label="Candidate multi-source indicators">
+            <button type="button" class="sh-ind-btn active is-pass" data-ind="life_poi">
+              <span class="sh-ind-name" data-i18n="sh.ind.life">Daily-life Service POIs</span>
+              <b class="sh-badge pass" data-i18n="sh.ind.pass">Selected ★</b>
+            </button>
+            <button type="button" class="sh-ind-btn is-pass" data-ind="shop_poi">
+              <span class="sh-ind-name" data-i18n="sh.ind.shop">Shopping Service POIs</span>
+              <b class="sh-badge pass" data-i18n="sh.ind.pass">Selected ★</b>
+            </button>
+            <button type="button" class="sh-ind-btn is-pass" data-ind="house_price">
+              <span class="sh-ind-name" data-i18n="sh.ind.price">Average Housing Price</span>
+              <b class="sh-badge pass" data-i18n="sh.ind.pass">Selected ★</b>
+            </button>
+            <button type="button" class="sh-ind-btn" data-ind="road_dens">
+              <span class="sh-ind-name" data-i18n="sh.ind.road">Road Network Density</span>
+              <b class="sh-badge fail" data-i18n="sh.ind.fail">Excluded</b>
+            </button>
+            <button type="button" class="sh-ind-btn" data-ind="inter_dens">
+              <span class="sh-ind-name" data-i18n="sh.ind.inter">Road Intersection Density</span>
+              <b class="sh-badge fail" data-i18n="sh.ind.fail">Excluded</b>
+            </button>
+            <button type="button" class="sh-ind-btn" data-ind="bldg_age">
+              <span class="sh-ind-name" data-i18n="sh.ind.age">Building Service Age</span>
+              <b class="sh-badge fail" data-i18n="sh.ind.fail">Excluded</b>
+            </button>
+            <button type="button" class="sh-ind-btn" data-ind="built_area">
+              <span class="sh-ind-name" data-i18n="sh.ind.area">Built-up Land Area</span>
+              <b class="sh-badge fail" data-i18n="sh.ind.fail">Excluded</b>
+            </button>
+          </div>
+
+          <div class="sh-ind-stage">
+            <div class="sh-ind-maps">
+              <figure class="sh-fig">
+                <img id="shIndGridImg" src="assets/research/shrinkage/ind_life_poi_grid.webp" alt="500m declining grid cells of selected indicator" decoding="async" data-zoom>
+                <figcaption data-i18n="sh.ind.gcap">Declining 500 m grid cells</figcaption>
+              </figure>
+              <figure class="sh-fig">
+                <img id="shIndKdeImg" src="assets/research/shrinkage/ind_life_poi_kde.webp" alt="Kernel density spatial clustering of selected indicator" decoding="async" data-zoom>
+                <figcaption data-i18n="sh.ind.kcap">KDE spatial clustering trend</figcaption>
+              </figure>
+            </div>
+            <div class="sh-ind-verdict" id="shIndVerdictBox">
+              <span class="sh-verdict-pill pass" id="shIndPill" data-i18n="sh.ind.passLong">Passed Dual-Coupling Test · Included in Round-2</span>
+              <p id="shIndDesc" data-i18n="sh.ind.d.life">Closely tied to everyday neighborhood vitality. KDE hotspots couple strongly with Round-1 clusters and accurately cover Jiangbei Chemical Park, Qixia EDZ, Yuhuatai aging estates, and Hexi new residential blocks.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Old-city before/after gap filling -->
+        <div class="sh-gapfill">
+          <div class="sh-gap-copy">
+            <h4 data-i18n="sh.gap.h">Resolving the historic-core blind spot</h4>
+            <p data-i18n="sh.gap.p">Combining the three validated indicators (daily-life service POIs, shopping POIs, and housing price) into Round-2 identification and overlaying with Round-1 successfully uncovers the previously missing shrinkage pockets inside Nanjing’s historic core — where commercial nighttime glare had masked residential and facility decline.</p>
+            <div class="sh-chip-row">
+              <span class="sh-chip-label" data-i18n="sh.gap.lbl">Newly recovered old-city pockets:</span>
+              <span class="sh-chip" data-i18n="sh.gap.c1">Xiaguan</span>
+              <span class="sh-chip" data-i18n="sh.gap.c2">Xiaolingwei</span>
+              <span class="sh-chip" data-i18n="sh.gap.c3">Yueyahu</span>
+              <span class="sh-chip" data-i18n="sh.gap.c4">Fuzimiao</span>
+              <span class="sh-chip" data-i18n="sh.gap.c5">Wutaishan</span>
+            </div>
+          </div>
+          <div class="sh-gap-pair">
+            <figure class="sh-fig">
+              <img src="assets/research/shrinkage/oldcity_round1.webp" alt="Round 1 identification in old city Nanjing showing missing blue subdistricts" loading="lazy" decoding="async" data-zoom>
+              <figcaption><b data-i18n="sh.gap.b1">Round 1</b><span data-i18n="sh.gap.cap1">NTL only: shrinking blue subdistricts show major detection gaps</span></figcaption>
+            </figure>
+            <figure class="sh-fig">
+              <img src="assets/research/shrinkage/oldcity_final.webp" alt="Final re-identification in old city Nanjing recovering missing shrinkage grids" loading="lazy" decoding="async" data-zoom>
+              <figcaption><b data-i18n="sh.gap.b2">Final</b><span data-i18n="sh.gap.cap2">Multi-source overlay: mixed-use old-city contraction grids recovered</span></figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION E : MULTI-SCALE FINDINGS & PLANNING IMPLICATIONS -->
+      <section class="sh-block sh-block-last">
+        <div class="sh-sec-head">
+          <p class="d-eyebrow" data-i18n="sh.s5.e">05 · Findings &amp; Planning Implications</p>
+          <h3 data-i18n="sh.s5.h">Nanjing’s multi-scale “perforated shrinkage” landscape</h3>
+        </div>
+
+        <div class="sh-final-grid">
+          <div class="sh-final-mapcol">
+            <div class="sh-map-toggle" role="tablist" aria-label="Final result map layers">
+              <button type="button" class="active" data-final-map="kde" data-i18n="sh.fm.kde">Spatial KDE Clusters</button>
+              <button type="button" data-final-map="grid" data-i18n="sh.fm.grid">500 m Shrinkage Grid</button>
+              <button type="button" data-final-map="base" data-i18n="sh.fm.base">Basemap Overlay</button>
+            </div>
+            <figure class="sh-fig sh-final-fig">
+              <img id="shFinalMapImg" src="assets/research/shrinkage/final_kde.webp" alt="Final perforated urban shrinkage spatial distribution and kernel density clusters in Nanjing" decoding="async" data-zoom>
+              <figcaption id="shFinalMapCap" data-i18n="sh.fm.cap.kde">Kernel density clustering of final shrinkage grids, highlighting six metropolitan contraction clusters.</figcaption>
+            </figure>
+          </div>
+
+          <div class="sh-scales">
+            <div class="sh-scale-box">
+              <span class="sh-scale-tag" data-i18n="sh.sc.macro.t">Macro Scale</span>
+              <h4 data-i18n="sh.sc.macro.h">Perforated Shrinkage Pattern</h4>
+              <p data-i18n="sh.sc.macro.p">Rather than hollowing out from a single decaying center, Nanjing exhibits a perforated mosaic: localized contraction pockets are interspersed across historic neighborhoods, rapidly built new towns, and peripheral industrial parks.</p>
+            </div>
+
+            <div class="sh-scale-box">
+              <span class="sh-scale-tag" data-i18n="sh.sc.meso.t">Meso Scale · 6 Contraction Clusters</span>
+              <div class="sh-cluster-chips">
+                <span data-i18n="sh.cl.1">01 · Hexi New Town</span>
+                <span data-i18n="sh.cl.2">02 · Yuhuatai</span>
+                <span data-i18n="sh.cl.3">03 · Jiangning Univ. Town</span>
+                <span data-i18n="sh.cl.4">04 · Jiangbei Chemical Park</span>
+                <span data-i18n="sh.cl.5">05 · Jiangbei High-Tech Zone</span>
+                <span data-i18n="sh.cl.6">06 · Qixia Economic Dev. Zone</span>
+              </div>
+            </div>
+
+            <div class="sh-scale-box">
+              <span class="sh-scale-tag" data-i18n="sh.sc.micro.t">Micro Scale · 10 Districts, 33 Shrinkage Sites</span>
+              <dl class="sh-micro-list">
+                <div>
+                  <dt data-i18n="sh.mi.old">Historic Core</dt>
+                  <dd data-i18n="sh.mi.old.d"><b>Xuanwu</b> (Xinzhuang, Xi’anmen, Xiaolingwei) · <b>Gulou</b> (Gongren Xincun, Xiaguan, Shangyuanmen) · <b>Qinhuai</b> (Yueyahu, Pingshijie, Zhonghuamen, Southern New Town)</dd>
+                </div>
+                <div>
+                  <dt data-i18n="sh.mi.new">New Districts</dt>
+                  <dd data-i18n="sh.mi.new.d"><b>Jianye</b> (Jiangdongmen, Nanhu, Hexi South, Sci-Tech Park) · <b>Yuhuatai</b> (Yuhua Xincun, Yuhuamen, Tiexinqiao, Meishan, Banqiao) · <b>Qixia</b> (Qixia EDZ, Xianlin Center, Maqun, Xiaozhuang) · <b>Jiangning</b> (Univ. Town &amp; industrial pockets) · <b>Pukou</b> (Qiaobei, Jiangbei High-Tech, Qiaolin, Jiangpu)</dd>
+                </div>
+                <div>
+                  <dt data-i18n="sh.mi.sub">Outer Suburbs</dt>
+                  <dd data-i18n="sh.mi.sub.d"><b>Luhe</b> (Dachang, Jiangbei Chemical Park, Longchi) · <b>Gaochun</b> (Gaochun Central Town)</dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Policy & Method Takeaways + Innovations -->
+        <div class="sh-takeaways">
+          <div class="sh-take-card">
+            <b data-i18n="sh.tk.1h">01 · Multi-dimensional Proxies</b>
+            <p data-i18n="sh.tk.1">Daily-life POIs, retail POIs, and housing prices directly capture resident service access and willingness-to-pay, bridging physical and economic dimensions of urban contraction.</p>
+          </div>
+          <div class="sh-take-card">
+            <b data-i18n="sh.tk.2h">02 · Complexity of Historic Cores</b>
+            <p data-i18n="sh.tk.2">Intensely mixed functions in old city centers mask population hollowing in single-source NTL data; composite socio-spatial indicators are essential for accurate urban diagnostics.</p>
+          </div>
+          <div class="sh-take-card">
+            <b data-i18n="sh.tk.3h">03 · Curbing Mono-functional Sprawl</b>
+            <p data-i18n="sh.tk.3">Widespread perforations in Jianye and Qixia warn against oversized, single-use new-town blocks; future growth must prioritize mixed-use granularity and early public amenity provision.</p>
+          </div>
+          <div class="sh-take-card">
+            <b data-i18n="sh.tk.4h">04 · Priorities for Stock Regeneration</b>
+            <p data-i18n="sh.tk.4">Five of the six major clusters stem from aging housing estates and rigid industrial parks — pinpointing the two primary spatial targets for urban regeneration.</p>
+          </div>
+        </div>
+      </section>
+    </article>
+
+    <nav class="proj-pager" aria-label="Study pagination">
+      <a class="pager-link" href="research-nepal.html"><small data-i18n="ui.prevStudy3">Previous Study · 03</small><strong data-i18n="np.shortTitle">← Cryosphere Hazards &amp; Healthcare Access</strong></a>
+      <a class="pager-all" href="research.html" data-i18n="ui.allResearch">All Research</a>
+      <a class="pager-link is-next" href="design.html"><small data-i18n="portal.d.part">Part I · Spatial Practice</small><strong data-i18n="res.toDesignFwd">Explore Design Works →</strong></a>
+    </nav>
+  </main>
+
+  <!-- LIGHTBOX FOR HIGH-RES DIAGRAMS -->
+  <div class="sh-lightbox" id="shLightbox" hidden aria-modal="true" role="dialog">
+    <button type="button" class="sh-lb-close" id="shLbClose" aria-label="Close">×</button>
+    <img id="shLbImg" src="" alt="">
+  </div>
+
+  <footer class="foot">
+    <p>JIAJUN PENG · Georgia Tech · <a class="mail" href="mailto:jiajunpeng2001@gmail.com">jiajunpeng2001@gmail.com</a></p>
+  </footer>
+
+  <script src="js/i18n.js?v=26"></script>
+  <script src="js/research.js?v=26"></script>
+</body>
+</html>

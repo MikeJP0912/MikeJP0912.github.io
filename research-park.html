@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>02 Park Access & Road Stress Equity · Jiajun Peng</title>
+  <meta name="description" content="Automated 12-tool network, context-aware Pedestrian LTS, 2SFCA, and full-GTFS multimodal park access equity engine across 8,432 census blocks in Atlanta.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=26">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html">JIAJUN PENG</a>
+    <div class="top-switch" aria-label="Portfolio sections">
+      <a href="design.html" data-i18n="nav.design">Design</a>
+      <a href="research.html" class="active" data-i18n="nav.research">Research</a>
+    </div>
+    <nav class="topnav" aria-label="Research topics">
+      <a href="research-carbon.html" data-i18n="res.nav1">Carbon Neutrality</a>
+      <a href="research-park.html" class="is-cur" aria-current="page" data-i18n="res.navPark">Park Equity</a>
+      <a href="research-nepal.html" data-i18n="res.navNepal">ARP Nepal</a>
+      <a href="research-shrinkage.html" data-i18n="res.nav2">Urban Shrinkage</a>
+    </nav>
+    <button class="lang" id="langToggle" aria-label="Switch language">中文</button>
+  </header>
+
+  <main id="top" class="res-page res-single-page">
+    <nav class="proj-crumb" aria-label="Breadcrumb">
+      <a href="research.html" data-i18n="ui.backRes">← All Research Topics</a>
+      <span>02 / 04</span>
+    </nav>
+
+    <!-- =======================================================================
+         TOPIC 02 : ATLANTA PARK ACCESSIBILITY & SPATIAL EQUITY (UPGRADED V2)
+         ======================================================================= -->
+    <article class="res-topic is-standalone sh-study pk-study" id="park">
+      <header class="res-topic-head">
+        <div class="res-meta">
+          <span class="res-num">02</span>
+          <span class="res-tag" data-i18n="pk.meta">Automated GIS Toolbox &amp; Spatial Equity · Atlanta, USA · 2026</span>
+        </div>
+        <h2 data-i18n="pk.title">Walking Distance &amp; Road Stress Matter: Park Access Equity</h2>
+        <p class="res-sub" data-i18n="pk.subtitle">An Automated 12-Tool Network, Context-Aware Pedestrian LTS &amp; Full-GTFS Multimodal Engine in Atlanta</p>
+        <p class="res-abstract" data-i18n="pk.abstract">Municipal park scorecards routinely count anyone inside a half-mile Euclidean buffer as living within a 10-minute walk of a park (85.1% in Atlanta). Yet residents cannot walk through freeways, rail yards, or park fences — nor do unbuffered high-speed arterials offer safe walking for children and seniors. Built as a license-free Python/SciPy geoprocessing engine (~4,300+ lines of code across 379 parks, 2,542 inferred/fence-screened entrances, and 8,432 census blocks), this study combines context-aware Pedestrian Level of Traffic Stress (LTS) impedance, 2SFCA acreage adequacy, and a 2.08-million-record MARTA GTFS door-to-door schedule model with rigorous ACS 90% margin-of-error propagation — showing how technical distance choices reshape racial and socioeconomic equity findings.</p>
+      </header>
+
+      <!-- KEY METRICS -->
+      <div class="sh-kpis">
+        <div class="sh-kpi">
+          <strong>85.1% → 54.0%</strong>
+          <span data-i18n="pk.kpi1.d">10-min park coverage drop from Euclidean buffer (85.1%) to topological walk (58.4%) and LTS comfort walk (54.0%)</span>
+        </div>
+        <div class="sh-kpi">
+          <strong>−18.0 <small data-i18n="pk.kpi2.u">pp gap</small></strong>
+          <span data-i18n="pk.kpi2.d">People of color (47.1%) vs. White residents (65.1%) under LTS walk — 2.07× the disparity reported by buffers</span>
+        </div>
+        <div class="sh-kpi">
+          <strong>62.1% <small data-i18n="pk.kpi3.u">car-free HH</small></strong>
+          <span data-i18n="pk.kpi3.d">Zero-vehicle households reaching a 20+ acre park within 30 min door-to-door via Walk + MARTA (vs. 11.2% walk only)</span>
+        </div>
+        <div class="sh-kpi">
+          <strong>12 <small data-i18n="pk.kpi4.u">tools</small> · 8,432 <small data-i18n="pk.kpi4.u2">blocks</small></strong>
+          <span data-i18n="pk.kpi4.d">SciPy sparse multi-source Dijkstra, KD-tree sidewalk matching, 2SFCA &amp; ACS 90% MOE Z-test engine</span>
+        </div>
+      </div>
+
+      <!-- SECTION 01 : FOUR-STAGE WALK REFINEMENT & PEDESTRIAN LTS -->
+      <section class="sh-block">
+        <div class="sh-sec-head">
+          <p class="d-eyebrow" data-i18n="pk.s1.e">01 · Network &amp; Traffic Stress Methodology</p>
+          <h3 data-i18n="pk.s1.h">From straight-line buffers to context-aware Pedestrian LTS</h3>
+          <p data-i18n="pk.s1.p">Auditing 6,359 miles of OSM ways revealed 365 miles of parallel sidewalks flattened as generic footways that would otherwise let shortest-path routers bypass arterial penalties. Using bidirectional KD-trees and tangent alignment (|cos θ| ≥ 0.78), our engine separates greenways (1.00×), sidewalk-buffered arterials, and unbuffered high-speed roads (1.22×–1.85×), while adding 20–40 s signal delays across 5,175 deduplicated at-grade arterial intersections.</p>
+        </div>
+
+        <div class="sh-tabs" role="tablist" aria-label="Walking distance refinement views">
+          <button type="button" class="sh-tab active" role="tab" aria-selected="true" data-pk-walk="step" data-i18n="pk.wt.1">01 · Four-Tier Coverage Stepdown</button>
+          <button type="button" class="sh-tab" role="tab" aria-selected="false" data-pk-walk="map" data-i18n="pk.wt.2">02 · Arterial Stress Loss Map</button>
+          <button type="button" class="sh-tab" role="tab" aria-selected="false" data-pk-walk="npu" data-i18n="pk.wt.3">03 · Walk Time &amp; 25-NPU Disparity</button>
+        </div>
+
+        <div class="sh-panel active" data-pk-walk-panel="step">
+          <figure class="sh-fig sh-fig-wide">
+            <img src="assets/research/park/v2_stepdown.webp" alt="Four-stage 10-minute park walk coverage stepdown from 85.1% buffer to 58.4% network and 54.0% comfort-weighted walk" loading="lazy" decoding="async" data-zoom>
+            <figcaption><b data-i18n="pk.wt.b1">Stepdown</b><span data-i18n="pk.wt.c1">Restricting entry to real gates costs 8.0 pp; detouring around highways/rail costs 18.6 pp; unbuffered arterial stress &amp; crossing delays cut another 4.5 pp (22,562 residents). Under a 2.5 mph child/senior stress test, citywide safe access drops to 42.0%.</span></figcaption>
+          </figure>
+        </div>
+
+        <div class="sh-panel" data-pk-walk-panel="map">
+          <figure class="sh-fig sh-fig-wide">
+            <img src="assets/research/park/v2_map_lts.webp" alt="City of Atlanta block-level map showing comfortable 10-minute park walk access, blocks lost to arterial stress, and buffer overstatement" loading="lazy" decoding="async" data-zoom>
+            <figcaption><b data-i18n="pk.wt.b2">Spatial Impact</b><span data-i18n="pk.wt.c2">Red blocks (4.5% of residents) can technically reach a park in 10 minutes at 3 mph, but fall out once high-stress arterial corridors and signalized crossings are weighted.</span></figcaption>
+          </figure>
+        </div>
+
+        <div class="sh-panel" data-pk-walk-panel="npu">
+          <div class="sh-od-pair">
+            <figure class="sh-fig">
+              <img src="assets/research/park/v1_map_walk_min.webp" alt="Network walking minutes from every census block to the nearest usable park entrance in Atlanta" loading="lazy" decoding="async" data-zoom>
+              <figcaption data-i18n="pk.wt.c3a">Network walking minutes to nearest park entrance (3 mph)</figcaption>
+            </figure>
+            <figure class="sh-fig">
+              <img src="assets/research/park/v1_chart_npu.webp" alt="Walkable 10-minute park access across all 25 Atlanta Neighborhood Planning Units compared against half-mile buffer" loading="lazy" decoding="async" data-zoom>
+              <figcaption data-i18n="pk.wt.c3b">Walk access ranges from 100% in central NPU M down to 10% in southwest NPU P</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 02 : DEMOGRAPHIC EQUITY WITH MOE PROPAGATION -->
+      <section class="sh-block">
+        <div class="sh-sec-head">
+          <p class="d-eyebrow" data-i18n="pk.s2.e">02 · Demographic Equity &amp; Error Propagation</p>
+          <h3 data-i18n="pk.s2.h">Buffers mask half the racial gap; road stress pushes vulnerable groups below 50%</h3>
+          <p data-i18n="pk.s2.p">Propagating ACS 2020–2024 90% margins of error across block-allocated populations reveals that 36% of people of color counted as “served” by a half-mile buffer cannot walk to a park in 10 minutes (vs. 24% of White residents). Adding Pedestrian LTS pushes minority (47.1%), low-income (47.7%), senior (46.9%), and child (44.8%) coverage below half, while zero-vehicle households suffer the steepest drop (−5.8 pp, making their −2.9 pp deficit statistically significant at Z = −1.80).</p>
+        </div>
+
+        <figure class="sh-fig sh-fig-wide">
+          <img src="assets/research/park/v2_equity.webp" alt="Demographic park walk coverage and equity disparities across buffer, unweighted network, and Pedestrian LTS models with 90% margins of error" loading="lazy" decoding="async" data-zoom>
+          <figcaption><b data-i18n="pk.eq.b">90% MOE Z-Tests</b><span data-i18n="pk.eq.c">Under child/senior pace + Strict LTS, only 34.0% of Atlanta children (&lt;18) and 35.5% of older adults (65+) have safe, comfortable 10-minute walk access to a park.</span></figcaption>
+        </figure>
+      </section>
+
+      <!-- SECTION 03 : 2SFCA PARK ACREAGE & PRIORITY SITE TESTING -->
+      <section class="sh-block">
+        <div class="sh-sec-head">
+          <p class="d-eyebrow" data-i18n="pk.s3.e">03 · Acreage Adequacy &amp; Priority Siting</p>
+          <h3 data-i18n="pk.s3.h">2SFCA shared park acreage &amp; automated candidate entrance evaluation</h3>
+          <p data-i18n="pk.s3.p">Proximity to a pocket park does not guarantee adequate green space: Two-Step Floating Catchment Area (2SFCA) modeling shows that while Atlanta averages 6.4 walkable park acres per 1,000 residents, the median resident has just 0.5 acres/1,000. Combining access deficits (50%) and five demographic vulnerability percentiles (50% — robust at Spearman ρ ≥ 0.92 across 9 of 10 weight schemes) pinpoints west/southwest priority block groups where a single new entrance brings up to 1,469 residents within a 10-minute walk.</p>
+        </div>
+
+        <div class="cn-exp-gallery">
+          <figure class="sh-fig">
+            <img src="assets/research/park/v1_map_2sfca.webp" alt="Two-step floating catchment area map of walkable park acres per 1,000 residents in Atlanta" loading="lazy" decoding="async" data-zoom>
+            <figcaption data-i18n="pk.sc.c1">2SFCA walkable park acres per 1,000 residents (median: 0.5 acres)</figcaption>
+          </figure>
+          <figure class="sh-fig">
+            <img src="assets/research/park/v1_map_need_sites.webp" alt="Block-group composite park need score percentiles and top 10 tested candidate park locations" loading="lazy" decoding="async" data-zoom>
+            <figcaption data-i18n="pk.sc.c2">Composite priority need percentiles &amp; 10 tested candidate sites</figcaption>
+          </figure>
+          <figure class="sh-fig">
+            <img src="assets/research/park/v1_chart_sites.webp" alt="Newly served 2020 Census residents within a 10-minute walk for each top-10 candidate park access point" loading="lazy" decoding="async" data-zoom>
+            <figcaption data-i18n="pk.sc.c3">Marginal 2020 Census population newly served per candidate site (up to +1,469)</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <!-- SECTION 04 : FULL-GTFS DOOR-TO-DOOR MULTIMODAL TRANSIT TO LARGE PARKS -->
+      <section class="sh-block sh-block-last">
+        <div class="sh-sec-head">
+          <p class="d-eyebrow" data-i18n="pk.s4.e">04 · Full-GTFS Multimodal Transit Modeling</p>
+          <h3 data-i18n="pk.s4.h">Door-to-door Walk + MARTA schedules to large regional parks (20+ acres)</h3>
+          <p data-i18n="pk.s4.p">Only 15.9% of Atlantans (and 11.2% of car-free households) can walk to a large park of 20+ acres. Parsing all 2.08 million MARTA GTFS stop-times (86 routes, 7,055 stops) to model exact piecewise-integrated waiting times, scheduled in-vehicle travel, and ≤1 station/street transfer exposes a 24.2% (122,208-resident) bidirectional misclassification in simplified route-headway screening — while revealing weekend rail headway cuts (−27%) and stubborn &gt;45-minute transit deserts affecting 113,473 residents.</p>
+        </div>
+
+        <div class="sh-tabs" role="tablist" aria-label="Door-to-door MARTA multimodal results">
+          <button type="button" class="sh-tab active" role="tab" aria-selected="true" data-pk-tr="bars" data-i18n="pk.tt.1">01 · 30 &amp; 45-Min Door-to-Door Reach</button>
+          <button type="button" class="sh-tab" role="tab" aria-selected="false" data-pk-tr="map" data-i18n="pk.tt.2">02 · Multimodal Reach &amp; Deserts Map</button>
+          <button type="button" class="sh-tab" role="tab" aria-selected="false" data-pk-tr="decomp" data-i18n="pk.tt.3">03 · Screening Bias &amp; Weekend Rail Cuts</button>
+        </div>
+
+        <div class="sh-panel active" data-pk-tr-panel="bars">
+          <figure class="sh-fig sh-fig-wide">
+            <img src="assets/research/park/v2_transit_bars.webp" alt="Door-to-door Walk + MARTA access to 20+ acre parks across 30-minute, 45-minute, LTS-coupled, and weekend scenarios by demographic group" loading="lazy" decoding="async" data-zoom>
+            <figcaption><b data-i18n="pk.tt.b1">5.5× Gain</b><span data-i18n="pk.tt.c1">True ≤30-min weekday Walk + MARTA service reaches 54.3% of all residents and 62.1% of car-free households (rising to 77.5% / 84.6% within 45 min), though arterial stress around stops trims 30-min effective coverage by 8.1 pp to 46.2%.</span></figcaption>
+          </figure>
+        </div>
+
+        <div class="sh-panel" data-pk-tr-panel="map">
+          <figure class="sh-fig sh-fig-wide">
+            <img src="assets/research/park/v2_map_marta.webp" alt="Atlanta spatial map of 30-minute and 45-minute door-to-door Walk + MARTA access to large 20+ acre parks and >45-minute blind spots" loading="lazy" decoding="async" data-zoom>
+            <figcaption><b data-i18n="pk.tt.b2">Spatial Breakdown</b><span data-i18n="pk.tt.c2">Teal blocks (15.9%) are newly unlocked within 30 min via 1-transfer or medium-headway local buses; orange blocks (8.2%, e.g., NPU S/H/I) were false positives under simplified screening; beige peripheral blocks (22.4%) remain &gt;45 min away.</span></figcaption>
+          </figure>
+        </div>
+
+        <div class="sh-panel" data-pk-tr-panel="decomp">
+          <figure class="sh-fig sh-fig-wide">
+            <img src="assets/research/park/v2_transit_decomp.webp" alt="Mutual decomposition of simplified route screening errors and Sunday headway expansion across MARTA rail and feeder bus routes" loading="lazy" decoding="async" data-zoom>
+            <figcaption><b data-i18n="pk.tt.b3">Schedule Dynamics</b><span data-i18n="pk.tt.c3">MARTA’s four heavy-rail lines cut weekend daytime trips by 27% (directional headways widening from ~11 to 15 min) alongside feeder cuts/suspensions, lengthening Sunday park trips for 58,222 rail-corridor residents.</span></figcaption>
+          </figure>
+        </div>
+      </section>
+    </article>
+
+    <nav class="proj-pager" aria-label="Study pagination">
+      <a class="pager-link" href="research-carbon.html"><small data-i18n="ui.prevStudy1">Previous Study · 01</small><strong data-i18n="cn.title">← Airport Carbon Neutrality &amp; Digital Twin</strong></a>
+      <a class="pager-all" href="research.html" data-i18n="ui.allResearch">All Research</a>
+      <a class="pager-link is-next" href="research-nepal.html"><small data-i18n="ui.nextStudy3">Next Study · 03</small><strong data-i18n="np.shortTitle">Cryosphere Hazards &amp; Healthcare Access →</strong></a>
+    </nav>
+  </main>
+
+  <!-- LIGHTBOX FOR HIGH-RES DIAGRAMS -->
+  <div class="sh-lightbox" id="shLightbox" hidden aria-modal="true" role="dialog">
+    <button type="button" class="sh-lb-close" id="shLbClose" aria-label="Close">×</button>
+    <img id="shLbImg" src="" alt="">
+  </div>
+
+  <footer class="foot">
+    <p>JIAJUN PENG · Georgia Tech · <a class="mail" href="mailto:jiajunpeng2001@gmail.com">jiajunpeng2001@gmail.com</a></p>
+  </footer>
+
+  <script src="js/i18n.js?v=26"></script>
+  <script src="js/research.js?v=26"></script>
+</body>
+</html>

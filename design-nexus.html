@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>03 Revitalized Urban Green Nexus · Jiajun Peng</title>
+  <meta name="description" content="Renewing the disused Nanjing West Railway corridor as an urban green nexus — interactive 3D spatial narrative.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=26">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html">JIAJUN PENG</a>
+    <div class="top-switch" aria-label="Portfolio sections">
+      <a href="design.html" class="active" data-i18n="nav.design">Design</a>
+      <a href="research.html" data-i18n="nav.research">Research</a>
+    </div>
+    <nav class="topnav" aria-label="Design projects">
+      <a href="design-meiyuan.html" data-i18n="nav.p1">Meiyuan</a>
+      <a href="design-retreat.html" data-i18n="nav.p2">Retreat</a>
+      <a href="design-nexus.html" class="is-cur" aria-current="page" data-i18n="nav.p3">Green Nexus</a>
+      <a href="design.html#waju" class="soon" data-i18n="nav.p5">New Wajū</a>
+    </nav>
+    <button class="lang" id="langToggle" aria-label="Switch language">中文</button>
+  </header>
+
+  <main id="top">
+    <!-- 03 GREEN NEXUS : the disused Nanjing West Railway, scroll-driven story (js/nexus.js) -->
+    <section class="story" id="nexus" style="--story-length: 1600vh">
+      <div class="stage">
+        <canvas class="gl" id="nexusCanvas" aria-label="Interactive 3D model of the Nanjing West Railway corridor renewal"></canvas>
+        <div class="fade-top" id="nexusFade" aria-hidden="true"></div>
+        <div class="labels" id="nexusLabels" aria-hidden="true"></div>
+        <!-- sheets: portfolio drawings that cover the 3D view (data-k = scene) -->
+        <div class="rt-sheet" data-k="1">
+          <div class="rt-text">
+            <p class="d-eyebrow" data-i18n="nx.loc.e">Location</p>
+            <h3 data-i18n="nx.loc.h">Between the Yangtze and the old city</h3>
+            <p data-i18n="nx.loc.p">The area holds the old town inside the Ming city wall with its historical streets, highly modern districts and pockets of undeveloped land. Through it runs the abandoned Nanjing West Railway, from the Yangtze riverside to the Zhongyangmen interchange.</p>
+          </div>
+          <div class="nx-stack">
+            <figure class="rt-fig"><img src="assets/nexus/mapping.webp" alt="Location map of the site in Nanjing: the Yangtze, the Ming city wall, the historical axis, Xuanwu Lake and the railway" decoding="async" width="2400" height="1698"></figure>
+            <figure class="nx-strip"><img src="assets/nexus/timeline.webp" alt="Timeline of the railway, from the Ming royal dockyard at Longjiang Pass to the end of passenger service at Nanjing West Station" loading="lazy" decoding="async" width="2400" height="302"></figure>
+          </div>
+        </div>
+        <div class="rt-sheet" data-k="2">
+          <div class="rt-text">
+            <p class="d-eyebrow" data-i18n="nx.is.e">Existing conditions</p>
+            <h3 data-i18n="nx.is.h">A line that divides</h3>
+            <p data-i18n="nx.is.p">Left behind by the trains, the corridor collects rubbish, cuts across streets and turns its back on the neighbourhoods along it. Yet people still use it every day — to rest, meet, play and trade.</p>
+          </div>
+          <div class="rt-issues">
+            <figure><img src="assets/nexus/issue_eco.webp" alt="" loading="lazy" decoding="async"><figcaption><b>01</b><span data-i18n="nx.is.eco">Poor sanitation and ecology</span></figcaption></figure>
+            <figure><img src="assets/nexus/issue_traffic.webp" alt="" loading="lazy" decoding="async"><figcaption><b>02</b><span data-i18n="nx.is.traffic">Blocking urban traffic</span></figcaption></figure>
+            <figure><img src="assets/nexus/issue_image.webp" alt="" loading="lazy" decoding="async"><figcaption><b>03</b><span data-i18n="nx.is.image">A problem for the city image</span></figcaption></figure>
+            <p class="rt-sub" data-i18n="nx.is.people">People and activities along the line</p>
+            <figure class="nx-people"><img src="assets/nexus/people.webp" alt="People along the railway: elderly resting, friends meeting, workers on a lunch break, board games, family outings, children's games" loading="lazy" decoding="async" width="2400" height="1193"></figure>
+          </div>
+        </div>
+        <div class="rt-sheet" data-k="4">
+          <div class="rt-text">
+            <p class="d-eyebrow" data-i18n="nx.st.e">Strategy</p>
+            <h3 data-i18n="nx.st.h">Commerce and daily life, renewed together</h3>
+            <p data-i18n="nx.st.p">An accessible but overlooked open space, close to homes and reached by public transport, the railway is ideal for an urban greenway. New services, shops, lodging, markets, cafés and public uses are matched to what residents do every day — daily needs, exercise, conversation, rest and play.</p>
+          </div>
+          <figure class="rt-fig"><img src="assets/nexus/strategy.webp" alt="Renewal of the historical district: commercial formats and residents' activities and how they influence each other" decoding="async" loading="lazy" width="2000" height="1805"></figure>
+        </div>
+        <div class="rt-sheet nx-wide" data-k="9">
+          <div class="rt-text">
+            <p class="d-eyebrow" data-i18n="nx.an.e">Analysis</p>
+            <h3 data-i18n="nx.net.h">Blue-green network</h3>
+            <p data-i18n="nx.net.p">The corridor becomes one continuous green link from the Yangtze into the city. Its two western branches open onto the riverside, and on its way east it meets the river system three times.</p>
+          </div>
+          <figure class="rt-fig"><img src="assets/nexus/an_network.webp" alt="Plan: the green nexus along the railway and where it meets the rivers" decoding="async" loading="lazy" width="3000" height="995"></figure>
+        </div>
+        <div class="rt-sheet nx-wide" data-k="10">
+          <div class="rt-text">
+            <p class="d-eyebrow" data-i18n="nx.an.e">Analysis</p>
+            <h3 data-i18n="nx.walk.h">Walkable reach</h3>
+            <p data-i18n="nx.walk.p">About 441 ha of the city lie within a five-minute walk (400 m) of the new green space, and 917 ha within ten minutes — a park on the doorstep of the dense neighbourhoods on both sides of the line.</p>
+          </div>
+          <figure class="rt-fig"><img src="assets/nexus/an_walk.webp" alt="Plan: areas within a 5- and 10-minute walk of the new green space" decoding="async" loading="lazy" width="3000" height="995"></figure>
+        </div>
+        <div class="rt-sheet nx-wide" data-k="11">
+          <div class="rt-text">
+            <p class="d-eyebrow" data-i18n="nx.an.e">Analysis</p>
+            <h3 data-i18n="nx.ht.h">Building heights</h3>
+            <p data-i18n="nx.ht.p">Low and mid-rise blocks keep the corridor open to the sky. Height gathers at the two ends: the riverside public centre on the Yangtze and the Gateway Nexus at the Zhongyangmen interchange.</p>
+          </div>
+          <figure class="rt-fig"><img src="assets/nexus/an_height.webp" alt="Plan: heights of the new buildings in four bands" decoding="async" loading="lazy" width="3000" height="995"></figure>
+        </div>
+        <div class="rt-sheet" data-k="12">
+          <div class="rt-text">
+            <p class="d-eyebrow" data-i18n="nx.tk.e">Toolkit</p>
+            <h3 data-i18n="nx.tk.h">Modules and planting</h3>
+            <p data-i18n="nx.tk.p">Small modules for commerce, mobility, social life and everyday essentials fit between the housing blocks; nine planting types — from lawns and event plazas to blossoming trees and ponds — make up the green along the line.</p>
+          </div>
+          <div class="nx-pair">
+            <figure class="rt-fig"><img src="assets/nexus/modules.webp" alt="Residential modules: food and beverage, mobile vendors, storage, charging, parking, traffic diversion, event venue, performing, chatting, recycling, resting, resupply" decoding="async" loading="lazy" width="1800" height="2196"></figure>
+            <figure class="rt-fig"><img src="assets/nexus/vegetation.webp" alt="Nine planting types: lawn, event plaza, flower beds, half open, blossoming trees, shrubs, pond, small deciduous trees" decoding="async" loading="lazy" width="1429" height="2547"></figure>
+          </div>
+        </div>
+        <div class="rt-sheet rt-dw" data-k="13">
+          <figure class="rt-fig"><img src="assets/nexus/masterplan.webp" alt="Illustrated masterplan of the green nexus" decoding="async" loading="lazy" width="3000" height="1537">
+            <figcaption><b>A</b><span data-i18n="nx.dw.plan">Masterplan: the green nexus from the Yangtze to the Zhongyangmen interchange</span></figcaption></figure>
+        </div>
+        <div class="rt-sheet rt-dw" data-k="14">
+          <figure class="rt-fig"><img src="assets/nexus/axon_west.webp" alt="Axonometric of sections 1 and 2, the riverside" decoding="async" loading="lazy" width="3000" height="1926">
+            <figcaption><b>B</b><span data-i18n="nx.dw.west">Axonometric, sections 1 &amp; 2: the riverside and the West Nexus</span></figcaption></figure>
+        </div>
+        <div class="rt-sheet rt-dw" data-k="15">
+          <figure class="rt-fig"><img src="assets/nexus/axon_east.webp" alt="Axonometric of sections 3 and 4, the gateway" decoding="async" loading="lazy" width="3000" height="1926">
+            <figcaption><b>C</b><span data-i18n="nx.dw.east">Axonometric, sections 3 &amp; 4: the park, the new communities and the gateway</span></figcaption></figure>
+        </div>
+        <!-- cards over the 3D model -->
+        <aside class="chap" data-k="5">
+          <p class="d-eyebrow" data-i18n="nx.zn.e">Structure</p>
+          <h3 data-i18n="nx.zn.h">Four areas around the old rail yard</h3>
+          <div class="d-keys">
+            <span><i style="--c:#7fcb8c"></i><em data-i18n="nx.zn.eco">Ecological protection</em></span>
+            <span><i style="--c:#e9b824"></i><em data-i18n="nx.zn.res">Residential</em></span>
+            <span><i style="--c:#8a35b8"></i><em data-i18n="nx.zn.rec">Recreation &amp; sports</em></span>
+            <span><i style="--c:#d6218a"></i><em data-i18n="nx.zn.his">Historical &amp; cultural</em></span>
+            <span><i style="--c:#f08a3c"></i><em data-i18n="nx.zn.con">Connection: Verdant Link and West Nexus</em></span>
+          </div>
+        </aside>
+        <div class="loading" id="nexusLoading"><span data-i18n="ui.loading">Loading model</span> <b id="nexusPct">0%</b></div>
+
+        <div class="captions">
+          <article class="cap cap-title" data-k="0">
+            <p class="num">03</p>
+            <h2 data-i18n="p3.title">Revitalized Urban Green Nexus</h2>
+            <p class="sub" data-i18n="p3.sub">Renewing the disused Nanjing West Railway as a green link through the city · Nanjing, China · 2024</p>
+          </article>
+          <article class="cap" data-k="3">
+            <h3 data-i18n="p3.c1h">Four kilometres of disused track</h3>
+            <p data-i18n="p3.c1">The old line runs about 4 km from the Yangtze riverside to the Zhongyangmen interchange. Its fenced tracks and rail yard cut the neighbourhoods on either side apart.</p>
+          </article>
+          <article class="cap" data-k="6">
+            <h3 data-i18n="p3.c2h">A green nexus across the city</h3>
+            <p data-i18n="p3.c2">New homes, culture and parks grow along the line: the rail yard in the west becomes a riverside neighbourhood, the middle a linear park, and the east a gateway at the interchange.</p>
+          </article>
+          <article class="cap" data-k="7">
+            <h3 data-i18n="p3.c3h">Sections 1 &amp; 2 · The riverside</h3>
+            <p data-i18n="p3.c3">Historical structures take on new uses: the Nanjing West Railway Station becomes a railway history museum, beside a wetland park with sports facilities and a new community on the old yard.</p>
+          </article>
+          <article class="cap" data-k="8">
+            <h3 data-i18n="p3.c4h">Sections 3 &amp; 4 · The gateway</h3>
+            <p data-i18n="p3.c4">Ecological restoration, recreation and a new type of community meet at the Zhongyangmen interchange, where the elevated greenway lands in the Gateway Nexus.</p>
+          </article>
+        </div>
+
+        <div class="progress" aria-hidden="true"><i id="nexusBar"></i></div>
+        <button class="next-scene prev" id="nexusPrev" type="button" aria-label="Previous scene" data-i18n-aria="prev">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="next-scene" id="nexusNext" type="button" aria-label="Next scene" data-i18n-aria="ui.next">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <section class="next-up proj-end">
+      <p class="eyebrow" data-i18n="ui.soon">Coming next</p>
+      <h2 data-i18n="design.next4">04 New Wajū · Tokyo Kōtō Delta Flood Resilience</h2>
+      <p class="cross-nav proj-end-links">
+        <a class="cross-btn" href="design-retreat.html" data-i18n="design.btn.prev2">← 02 “Retreat”</a>
+        <a class="cross-btn" href="design.html" data-i18n="ui.allDesign">All Design Works</a>
+        <a class="cross-btn is-primary" href="research.html" data-i18n="design.toRes">Continue to Part II · Research →</a>
+      </p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>JIAJUN PENG · Georgia Tech · <a class="mail" href="mailto:jiajunpeng2001@gmail.com">jiajunpeng2001@gmail.com</a></p>
+    <p class="credits"><span data-i18n="foot.credits">Entourage models by Polyfork, CC BY 4.0:</span>
+      <a href="https://polyfork.dev/asset/town-car-56eeb6">Town Car</a>,
+      <a href="https://polyfork.dev/asset/compact-hatchback-386417">Compact Hatchback</a>,
+      <a href="https://polyfork.dev/asset/city-taxi-eefa91">City Taxi</a>,
+      <a href="https://polyfork.dev/asset/family-crossover-suv-42027f">Family Crossover SUV</a>,
+      <a href="https://polyfork.dev/asset/city-bus-49fd97">City Bus</a>,
+      <a href="https://polyfork.dev/asset/city-bicycle-5b67d1">City Bicycle</a>,
+      <a href="https://polyfork.dev/asset/park-bench-dc8b62">Park Bench</a>,
+      <a href="https://polyfork.dev/asset/street-bin-770173">Street Bin</a>,
+      <a href="https://polyfork.dev/asset/bicycle-parking-rack-282058">Bicycle Parking Rack</a>,
+      <a href="https://polyfork.dev/asset/fire-hydrant-b68b17">Fire Hydrant</a>,
+      <a href="https://polyfork.dev/asset/bus-shelter-f786b4">Bus Shelter</a>,
+      <a href="https://polyfork.dev/asset/sidewalk-bollard-c2567e">Sidewalk Bollard</a>,
+      <a href="https://polyfork.dev/asset/traveller-92f20c">Traveller</a>,
+      <a href="https://polyfork.dev/asset/family-traveller-9af47e">Family Traveller</a>,
+      <a href="https://polyfork.dev/asset/schoolkid-da94c1">Schoolkid</a>
+      (<a href="https://creativecommons.org/licenses/by/4.0/">license</a>)</p>
+    <p class="credits"><span data-i18n="foot.trees">Trees grown with</span>
+      <a href="https://github.com/dgreenheck/ez-tree">EZ-Tree</a> by Daniel Greenheck (MIT)</p>
+  </footer>
+
+  <script src="js/i18n.js?v=26"></script>
+  <script type="module" src="js/nexus.js?v=26"></script>
+</body>
+</html>
