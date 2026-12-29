@@ -128,7 +128,7 @@ loader.load('assets/models/yuyuan.glb', gltf => {
   }
   buildBase(); buildSeats(); buildPlants(); buildRays();
   ready = true; loadingEl.classList.add('done'); resize(); setScene(sceneNow(), true); wake();
-}, ev => { if (ev.total) $('yyPct').textContent = Math.round(ev.loaded / ev.total * 100) + '%'; },
+}, ev => { if (ev.total) $('yyPct').textContent = Math.min(100, Math.round(ev.loaded / ev.total * 100)) + '%'; },
 err => { loadingEl.textContent = T('yy.fail'); console.error(err); });
 
 // ---------- streets: a plain surface under the survey model, high on the street side, low at the lanes ----------

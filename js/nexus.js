@@ -202,7 +202,7 @@ loader.load('assets/models/nexus.glb', gltf => {
   }
   plantTrees();
   done();
-}, ev => { if (ev.total) pctEl.textContent = Math.round(ev.loaded / ev.total * 100) + '%'; },
+}, ev => { if (ev.total) pctEl.textContent = Math.min(100, Math.round(ev.loaded / ev.total * 100)) + '%'; },
 err => { loadingEl.textContent = 'Model failed to load'; console.error(err); });
 fetch('assets/models/nexus.json').then(r => r.json()).then(d => { buildZones(d); done(); })
   .catch(e => { console.warn('zones', e); done(); });

@@ -1083,7 +1083,7 @@ loader.load('assets/models/meiyuan.glb', gltf => {
   resize();
   needsRender = true;
 }, ev => {
-  if (ev.total) pctEl.textContent = Math.round(ev.loaded / ev.total * 100) + '%';
+  if (ev.total) pctEl.textContent = Math.min(100, Math.round(ev.loaded / ev.total * 100)) + '%';
 }, err => {
   loadingEl.textContent = 'Model failed to load';
   console.error(err);

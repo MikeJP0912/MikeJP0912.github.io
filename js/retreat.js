@@ -206,7 +206,7 @@ loader.load('assets/models/retreat.glb', gltf => {
   routeXray = ribbon(pts, 0.6, 9, ribbonMat(RED, { chev: 16, depthFunc: THREE.GreaterDepth, dim: 0.35 }));
   layers.top.add(routeMesh, routeXray);
   done();
-}, ev => { if (ev.total) pctEl.textContent = Math.round(ev.loaded / ev.total * 100) + '%'; },
+}, ev => { if (ev.total) pctEl.textContent = Math.min(100, Math.round(ev.loaded / ev.total * 100)) + '%'; },
 err => { loadingEl.textContent = 'Model failed to load'; console.error(err); });
 
 // the surrounding city (Rhino coordinates like the harbour; part of the harbour's base layer)
