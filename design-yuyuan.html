@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>04 Yuyuan East Performing Arts Center · Jiajun Peng</title>
+  <meta name="description" content="A topographic design for a performing arts center beside Yuyuan Garden, Nanjing — an interactive 3D model to turn, take apart, cut and walk through.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=29">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html">JIAJUN PENG</a>
+    <div class="top-switch" aria-label="Portfolio sections">
+      <a href="design.html" class="active" data-i18n="nav.design">Design</a>
+      <a href="research.html" data-i18n="nav.research">Research</a>
+    </div>
+    <nav class="topnav" aria-label="Design projects">
+      <a href="design-meiyuan.html" data-i18n="nav.p1">Meiyuan</a>
+      <a href="design-retreat.html" data-i18n="nav.p2">Retreat</a>
+      <a href="design-nexus.html" data-i18n="nav.p3">Green Nexus</a>
+      <a href="design-yuyuan.html" class="is-cur" aria-current="page" data-i18n="nav.yy">Yuyuan East</a>
+      <a href="design.html#waju" class="soon" data-i18n="nav.p5">New Wajū</a>
+    </nav>
+    <button class="lang" id="langToggle" aria-label="Switch language">中文</button>
+  </header>
+
+  <main id="top">
+    <!-- 04 YUYUAN EAST PERFORMING ARTS CENTRE : interactive model (js/yuyuan.js), then the drawings -->
+    <section class="story" id="yuyuan">
+      <div class="stage yy-stage" id="yyStage">
+        <canvas class="gl" id="yyCanvas" tabindex="0" role="application" aria-label="Interactive 3D model of the performing arts center: drag to turn, plus and minus to zoom, left and right arrow keys to turn"></canvas>
+        <div class="fade-top" id="yyFade" aria-hidden="true"></div>
+        <div class="labels" id="yyLabels" aria-hidden="true"></div>
+        <div class="loading" id="yyLoading"><span data-i18n="ui.loading">Loading model</span> <b id="yyPct">0%</b></div>
+
+        <div class="captions">
+          <article class="cap cap-title" data-k="0">
+            <p class="num">04</p>
+            <h2 data-i18n="p4.title">Old Road, Layered Hills</h2>
+            <p class="sub" data-i18n="p4.sub">Yuyuan East Performing Arts Center, designed from the ground up · Nanjing, China · 2024</p>
+          </article>
+          <article class="cap" data-k="1">
+            <h3 data-i18n="yy.s1h">Three bands and a valley</h3>
+            <p data-i18n="yy.s1">The ground drops about 2.5 m from Mingyang Street to the old lanes. The building follows it in three bands, with an open valley between the two halls.</p>
+            <div class="d-keys yy-keys">
+              <span><i style="--c:#edc463"></i><em data-i18n="yy.b0">Street band: one storey, flat roof, a public terrace on top</em></span>
+              <span><i style="--c:#cf4a54"></i><em data-i18n="yy.b1">Middle band: concert hall and rehearsal hall</em></span>
+              <span><i style="--c:#6697b6"></i><em data-i18n="yy.b2">Lane band: long low roofs, down to the scale of the houses</em></span>
+            </div>
+          </article>
+          <article class="cap" data-k="2">
+            <h3 data-i18n="yy.s2h">The road makes the building</h3>
+            <p data-i18n="yy.s2">Yuyuan Garden sits behind a wall, and the city wall is out of reach. So the road climbs: a public path runs up over the roof to look into the garden, and another follows the valley down to the lanes.</p>
+            <div class="yy-acts">
+              <button type="button" class="yy-btn" data-walk="upper" style="--c:#c1121f" data-i18n="yy.w1">Walk the upper road</button>
+              <button type="button" class="yy-btn" data-walk="valley" style="--c:#2f6f9f" data-i18n="yy.w2">Walk the valley</button>
+            </div>
+          </article>
+          <article class="cap" data-k="3">
+            <h3 data-i18n="yy.s3h">Taken apart</h3>
+            <p data-i18n="yy.s3">A steel frame on an 8.4 m grid carries the building, narrowing to 5.6 m where needed. The lower rooms wrap the concert hall and brace its roof trusses. Turn layers on and off to look inside.</p>
+          </article>
+          <article class="cap" data-k="4">
+            <h3 data-i18n="yy.s4h">Cut it open</h3>
+            <p data-i18n="yy.s4">The long section reads the whole idea: the hall rises, the ground steps down through the open-air theatre, and the rehearsal hall rises again over the parking level. Move the section slider to cut elsewhere.</p>
+          </article>
+          <article class="cap" data-k="5">
+            <h3 data-i18n="yy.s5h">A 500-seat concert hall</h3>
+            <p data-i18n="yy.s5">The side walls narrow towards the stage to send early reflections to the rear seats. The front seats are level, the rear rows are stepped. Calculated reverberation time: 0.98 s for 4,704 m³, fully occupied.</p>
+            <div class="yy-acts">
+              <button type="button" class="yy-btn" id="yyRays" aria-pressed="true" style="--c:#c1121f" data-i18n="yy.rays">Sound rays</button>
+              <button type="button" class="yy-btn" data-eye="stage" data-i18n="yy.e1">Stand on stage</button>
+              <button type="button" class="yy-btn" data-eye="rear" data-i18n="yy.e2">Sit in the last row</button>
+            </div>
+          </article>
+          <article class="cap" data-k="6">
+            <h3 data-i18n="yy.s6h">Your turn</h3>
+            <p data-i18n="yy.s6">Turn the model, take it apart, cut it and look inside.</p>
+          </article>
+        </div>
+
+        <!-- tools -->
+        <div class="yy-tools" id="yyTools">
+          <button type="button" class="yy-toggle" id="yyToggle" aria-expanded="false" aria-controls="yyPanel" data-i18n="yy.tools">Model tools</button>
+          <div class="yy-panel" id="yyPanel">
+            <div class="yy-row"><b data-i18n="yy.layers">Layers</b><span class="yy-chips">
+              <button type="button" data-layer="roof" aria-pressed="true" data-i18n="yy.l.roof">Roof</button>
+              <button type="button" data-layer="frame" aria-pressed="true" data-i18n="yy.l.frame">Frame</button>
+              <button type="button" data-layer="f2" aria-pressed="true" data-i18n="yy.l.f2">Upper floor</button>
+              <button type="button" data-layer="f1" aria-pressed="true" data-i18n="yy.l.f1">Ground floor</button>
+              <button type="button" data-layer="b1" aria-pressed="true" data-i18n="yy.l.b1">Lower level</button>
+              <button type="button" data-layer="ctx" aria-pressed="true" data-i18n="yy.l.ctx">City</button></span></div>
+            <label class="yy-row"><b data-i18n="yy.explode">Take apart</b><input type="range" id="yyExplode" min="0" max="100" value="0"></label>
+            <div class="yy-row"><b data-i18n="yy.cut">Section</b><span class="yy-chips">
+              <button type="button" data-cut="off" aria-pressed="true" data-i18n="yy.c0">Off</button>
+              <button type="button" data-cut="long" aria-pressed="false" data-i18n="yy.c1">Long</button>
+              <button type="button" data-cut="cross" aria-pressed="false" data-i18n="yy.c2">Cross</button></span>
+              <input type="range" id="yyCut" min="0" max="100" value="60" disabled aria-label="Section position"></div>
+            <div class="yy-row"><b data-i18n="yy.view">View</b><span class="yy-chips">
+              <button type="button" data-view="axon" data-i18n="yy.v1">Axonometric</button>
+              <button type="button" data-view="street" data-i18n="yy.v2">Street</button>
+              <button type="button" data-view="lanes" data-i18n="yy.v3">Lanes</button>
+              <button type="button" data-view="top" data-i18n="yy.v4">Plan</button></span>
+              <span class="yy-zoom"><button type="button" id="yyOut" aria-label="Zoom out">−</button><button type="button" id="yyIn" aria-label="Zoom in">+</button><button type="button" id="yyReset" data-i18n="yy.reset">Reset</button></span></div>
+          </div>
+          <p class="yy-hint" id="yyHint" data-i18n="yy.hint">Drag to turn · Shift + drag to move · Ctrl + scroll to zoom</p>
+        </div>
+        <div class="yy-walk"><button type="button" id="yyLeave" data-i18n="yy.leave">Back to the model</button><span class="yy-walkbar" aria-hidden="true"><i id="yyWalkBar"></i></span></div>
+
+        <div class="progress" aria-hidden="true"><i id="yyBar"></i></div>
+        <button class="next-scene prev" id="yyPrev" type="button" aria-label="Previous scene" data-i18n-aria="prev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button class="next-scene" id="yyNext" type="button" aria-label="Next scene" data-i18n-aria="ui.next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+    </section>
+
+    <section class="yy-sheets" id="yyDrawings">
+      <header class="yy-head">
+        <p class="d-eyebrow" data-i18n="yy.d.e">Drawings</p>
+        <h2 data-i18n="yy.d.h">From first sketch to section</h2>
+        <p data-i18n="yy.d.p">Select any drawing to open it at full size.</p>
+      </header>
+
+      <figure class="yy-fig is-wide"><a href="assets/yuyuan/section.webp" target="_blank" rel="noopener"><img src="assets/yuyuan/section.webp" alt="Long sectional perspective: concert hall on the left, stepped open-air theatre in the middle, rehearsal hall and parking on the right" loading="lazy" decoding="async" width="3000" height="1080"></a>
+          <figcaption><b>A</b><span data-i18n="yy.f.section">Sectional perspective through the concert hall, the open-air theatre and the rehearsal hall</span></figcaption></figure>
+
+      <div class="yy-block">
+        <div class="yy-text"><h3 data-i18n="yy.k1h">Start with the road</h3>
+          <p data-i18n="yy.k1">The site was read in layers: the skyline far off, the city wall and houses in the middle distance, the garden and the street close by. The first sketches treat the road as the thing to design, with one main path through the block and smaller ones beside it. The volumes came after.</p></div>
+        <div class="yy-grid g3">
+          <figure class="yy-fig "><a href="assets/yuyuan/sketch_a.webp" target="_blank" rel="noopener"><img src="assets/yuyuan/sketch_a.webp" alt="Hand sketch: concept steps from main path to platforms" loading="lazy" decoding="async" width="1100" height="1504"></a>
+          <figcaption><span data-i18n="yy.f.sk1">Main path, side paths, outdoor stair, platform</span></figcaption></figure>
+          <figure class="yy-fig "><a href="assets/yuyuan/sketch_b.webp" target="_blank" rel="noopener"><img src="assets/yuyuan/sketch_b.webp" alt="Hand sketch: site landscape and massing options" loading="lazy" decoding="async" width="1100" height="1504"></a>
+          <figcaption><span data-i18n="yy.f.sk2">Landscape around the site and how the two ends connect</span></figcaption></figure>
+          <figure class="yy-fig "><a href="assets/yuyuan/sketch_c.webp" target="_blank" rel="noopener"><img src="assets/yuyuan/sketch_c.webp" alt="Hand sketch: plan with street elevation" loading="lazy" decoding="async" width="1100" height="1504"></a>
+          <figcaption><span data-i18n="yy.f.sk3">Plan and street elevation, drawn together</span></figcaption></figure>
+        </div>
+      </div>
+
+      <div class="yy-block">
+        <div class="yy-text"><h3 data-i18n="yy.k2h">On the site</h3>
+          <p data-i18n="yy.k2">The building stands between Yuyuan Garden and the Hehuatang historic quarter in Nanjing’s old south. Its roofs run with the grain of the houses to the east, and the gap in the middle lines up with the lane called Xuezhifang.</p></div>
+        <div class="yy-grid g-site">
+          <figure class="yy-fig "><a href="assets/yuyuan/siteplan.webp" target="_blank" rel="noopener"><img src="assets/yuyuan/siteplan.webp" alt="Site plan: the building between the street and the fabric of old houses" loading="lazy" decoding="async" width="2000" height="1577"></a>
+          <figcaption><span data-i18n="yy.f.site">Site plan</span></figcaption></figure>
+          <figure class="yy-fig "><a href="assets/yuyuan/analysis.webp" target="_blank" rel="noopener"><img src="assets/yuyuan/analysis.webp" alt="Five site analysis layers: land, building fabric, road network, green and water, overview" loading="lazy" decoding="async" width="1100" height="2573"></a>
+          <figcaption><span data-i18n="yy.f.an">Site analysis</span></figcaption></figure>
+        </div>
+      </div>
+
+      <div class="yy-block">
+        <div class="yy-text"><h3 data-i18n="yy.k3h">Plans and elevation</h3>
+          <p data-i18n="yy.k3">The elevation led and the plan followed: layered street elevations were drawn over each other until they set the grid. Façade module 1.4 m; hall roof trusses 1.4 m deep.</p></div>
+        <div class="yy-grid g-plan">
+          <figure class="yy-fig "><a href="assets/yuyuan/plan_ground.webp" target="_blank" rel="noopener"><img src="assets/yuyuan/plan_ground.webp" alt="Ground floor plan with concert hall to the north and exhibition halls to the south" loading="lazy" decoding="async" width="2000" height="2643"></a>
+          <figcaption><span data-i18n="yy.f.p1">Ground floor in its surroundings (labels in Chinese)</span></figcaption></figure>
+          <figure class="yy-fig "><a href="assets/yuyuan/plan_others.webp" target="_blank" rel="noopener"><img src="assets/yuyuan/plan_others.webp" alt="Upper floor plan and lower level plan" loading="lazy" decoding="async" width="2200" height="2589"></a>
+          <figcaption><span data-i18n="yy.f.p2">Upper level, back of house and parking (labels in Chinese)</span></figcaption></figure>
+        </div>
+        <figure class="yy-fig is-wide"><a href="assets/yuyuan/elevation.webp" target="_blank" rel="noopener"><img src="assets/yuyuan/elevation.webp" alt="West elevation with the court tree between the two halls" loading="lazy" decoding="async" width="2600" height="628"></a>
+          <figcaption><span data-i18n="yy.f.el">West elevation, on Mingyang Street</span></figcaption></figure>
+        <figure class="yy-fig is-wide"><a href="assets/yuyuan/zoning.webp" target="_blank" rel="noopener"><img src="assets/yuyuan/zoning.webp" alt="Section diagram through the lane band showing rooms by use" loading="lazy" decoding="async" width="2400" height="507"></a>
+          <figcaption><span data-i18n="yy.f.zn">Uses in the lane band</span></figcaption></figure>
+      </div>
+
+      <div class="yy-block">
+        <div class="yy-text"><h3 data-i18n="yy.k4h">Along the road</h3>
+          <p data-i18n="yy.k4">Concrete, steel and dark tile, seen from the points where the road slows down.</p></div>
+        <figure class="yy-fig is-wide"><a href="assets/yuyuan/street.webp" target="_blank" rel="noopener"><img src="assets/yuyuan/street.webp" alt="Street view of the building in the evening with a car passing" loading="lazy" decoding="async" width="2600" height="1410"></a>
+          <figcaption><span data-i18n="yy.f.r1">Arriving along Mingyang Street</span></figcaption></figure>
+        <div class="yy-grid g2">
+          <figure class="yy-fig "><a href="assets/yuyuan/terrace.webp" target="_blank" rel="noopener"><img src="assets/yuyuan/terrace.webp" alt="Roof terrace with the court tree and a view west" loading="lazy" decoding="async" width="2200" height="1405"></a>
+          <figcaption><span data-i18n="yy.f.r2">The terrace over the street</span></figcaption></figure>
+          <figure class="yy-fig is-sq"><a href="assets/yuyuan/valley.webp" target="_blank" rel="noopener"><img src="assets/yuyuan/valley.webp" alt="View from the lane into the stepped court with a hanging gallery" loading="lazy" decoding="async" width="1600" height="1600"></a>
+          <figcaption><span data-i18n="yy.f.r3">The valley, from Xuezhifang</span></figcaption></figure>
+          <figure class="yy-fig "><a href="assets/yuyuan/entrance.webp" target="_blank" rel="noopener"><img src="assets/yuyuan/entrance.webp" alt="View from the dark entrance to the bright court" loading="lazy" decoding="async" width="1800" height="803"></a>
+          <figcaption><span data-i18n="yy.f.r4">From the entrance to the hanging gallery</span></figcaption></figure>
+          <figure class="yy-fig "><a href="assets/yuyuan/exhibition.webp" target="_blank" rel="noopener"><img src="assets/yuyuan/exhibition.webp" alt="Exhibition hall with a long low window" loading="lazy" decoding="async" width="1800" height="803"></a>
+          <figcaption><span data-i18n="yy.f.r5">The exhibition hall borrows a view of the houses</span></figcaption></figure>
+          <figure class="yy-fig "><a href="assets/yuyuan/lane.webp" target="_blank" rel="noopener"><img src="assets/yuyuan/lane.webp" alt="Bicycle parking and the lane façade" loading="lazy" decoding="async" width="1800" height="803"></a>
+          <figcaption><span data-i18n="yy.f.r6">The lane side, next to the old houses</span></figcaption></figure>
+          <figure class="yy-fig "><a href="assets/yuyuan/model_open.webp" target="_blank" rel="noopener"><img src="assets/yuyuan/model_open.webp" alt="Photograph of the card model without roofs" loading="lazy" decoding="async" width="1800" height="1350"></a>
+          <figcaption><span data-i18n="yy.f.m1">Physical model, roofs off</span></figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="next-up proj-end">
+      <p class="eyebrow" data-i18n="ui.soon">Coming next</p>
+      <h2 data-i18n="design.next5">05 New Wajū · Tokyo Kōtō Delta Flood Resilience</h2>
+      <p class="cross-nav proj-end-links">
+        <a class="cross-btn" href="design-nexus.html" data-i18n="design.btn.prev3">← 03 Green Nexus</a>
+        <a class="cross-btn" href="design.html" data-i18n="ui.allDesign">All Design Works</a>
+        <a class="cross-btn is-primary" href="research.html" data-i18n="design.toRes">Continue to Part II · Research →</a>
+      </p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>JIAJUN PENG · Georgia Tech · <a class="mail" href="mailto:jiajunpeng2001@gmail.com">jiajunpeng2001@gmail.com</a></p>
+    <p class="credits" data-i18n="yy.credit">Surrounding city model: shared course material.</p>
+    <p class="credits"><span data-i18n="foot.trees">Trees grown with</span>
+      <a href="https://github.com/dgreenheck/ez-tree">EZ-Tree</a> by Daniel Greenheck (MIT)</p>
+  </footer>
+
+  <script src="js/i18n.js?v=29"></script>
+  <script type="module" src="js/yuyuan.js?v=29"></script>
+</body>
+</html>
