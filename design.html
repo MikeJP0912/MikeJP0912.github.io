@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=34">
+  <link rel="stylesheet" href="css/style.css?v=35">
 </head>
 <body>
   <header class="topbar">
@@ -22,7 +22,7 @@
       <a href="design-retreat.html" data-i18n="nav.p2">Retreat</a>
       <a href="design-nexus.html" data-i18n="nav.p3">Green Nexus</a>
       <a href="design-yuyuan.html" data-i18n="nav.yy">Yuyuan East</a>
-      <a href="design.html#waju" class="soon" data-i18n="nav.p5">New Wajū</a>
+      <a href="design-waju.html" data-i18n="nav.p5">New Wajū</a>
     </nav>
     <button class="lang" id="langToggle" aria-label="Switch language">中文</button>
   </header>
@@ -123,14 +123,11 @@
         </div>
       </a>
 
-      <!-- 05 NEW WAJU (COMING NEXT) -->
-      <div class="dir-card is-soon" id="waju">
-        <div class="dir-thumb dir-thumb-soon" aria-hidden="true">
-          <div class="soon-grid-art">
-            <span>C1–C5 COMPARTMENTS · KŌTŌ DELTA</span>
-            <strong>NEW WAJŪ</strong>
-          </div>
-          <span class="dir-badge" data-i18n="ui.soon">Coming next</span>
+      <!-- 05 NEW WAJU -->
+      <a class="dir-card" href="design-waju.html" id="waju">
+        <div class="dir-thumb dir-thumb-photo">
+          <img src="assets/waju/thumb.webp" alt="Axonometric drawing of a terraced refuge island above the flooded streets of Ojima, Tokyo" loading="lazy" decoding="async">
+          <span class="dir-badge" data-i18n="dir.badge.cmp">Before / After</span>
         </div>
         <div class="dir-body">
           <div class="dir-meta">
@@ -142,10 +139,11 @@
           <div class="dir-chips">
             <span data-i18n="dir.d4.c1">59% → 87% 10-Min Refuge</span>
             <span data-i18n="dir.d4.c2">5 Ring Compartments</span>
-            <span data-i18n="ui.soon">Coming next</span>
+            <span data-i18n="dir.d4.c3">3 Construction Cutaways</span>
           </div>
+          <span class="dir-cta" data-i18n="dir.d4.cta">Read the Project →</span>
         </div>
-      </div>
+      </a>
     </section>
 
     <section class="next-up res-cross">
@@ -159,6 +157,6 @@
     <p>JIAJUN PENG · Georgia Tech · <a class="mail" href="mailto:jiajunpeng2001@gmail.com">jiajunpeng2001@gmail.com</a></p>
   </footer>
 
-  <script src="js/i18n.js?v=34"></script>
+  <script src="js/i18n.js?v=35"></script>
 </body>
 </html>
