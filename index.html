@@ -8,103 +8,29 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=31">
+  <link rel="stylesheet" href="css/style.css?v=32">
 </head>
 <body class="is-home">
   <header class="topbar">
     <a class="brand" href="index.html">JIAJUN PENG</a>
-    <div class="top-switch" aria-label="Portfolio sections">
-      <a href="design.html" data-i18n="nav.design">Design</a>
-      <a href="research.html" data-i18n="nav.research">Research</a>
-    </div>
     <button class="lang" id="langToggle" aria-label="Switch language">中文</button>
   </header>
 
   <main id="top" class="home">
-    <header class="home-head">
-      <h1 class="home-title">Portfolio.</h1>
-      <p class="home-sub" data-i18n="hero.sub">Selected Works 2020–2026</p>
-      <p class="home-meta"><span data-i18n="hero.meta">Georgia Institute of Technology</span><a href="mailto:jiajunpeng2001@gmail.com">jiajunpeng2001@gmail.com</a></p>
-    </header>
+    <h1 class="home-lead" data-i18n="prologue.lead">Urban design is not just about shaping physical spaces — it's about creating environments that connect people, meet their needs, and adapt to future challenges.</h1>
 
-    <!-- project index: on wide screens each project's image fills the stage on the right, on phones it sits above its title -->
-    <nav class="hx" id="homeIndex" aria-label="Projects">
-      <section>
-        <h2><a href="design.html"><span data-i18n="nav.design">Design</span><i aria-hidden="true">→</i></a></h2>
-        <ol>
-          <li class="is-on"><a href="design-meiyuan.html">
-            <b>01</b><span data-i18n="p1.title">Reimagination of Meiyuan Legacy</span><em data-i18n="portal.d.loc1">Nanjing · 2022</em>
-            <figure class="hx-img"><img src="assets/home/meiyuan.webp" alt="Exploded axonometric of the Meiyuan blocks with the red roof and truss lifted above them" width="1800" height="1193" loading="eager" fetchpriority="high" decoding="async"></figure>
-          </a></li>
-          <li><a href="design-retreat.html">
-            <b>02</b><span data-i18n="p2.title">“Retreat”</span><em data-i18n="portal.d.loc2">Helsinki · 2024</em>
-            <figure class="hx-img"><img src="assets/home/retreat.webp" alt="Axonometric of the stepped waterfront around Helsinki South Harbour" width="2000" height="1337" loading="lazy" decoding="async"></figure>
-          </a></li>
-          <li><a href="design-nexus.html">
-            <b>03</b><span data-i18n="p3.title">Revitalized Urban Green Nexus</span><em data-i18n="portal.d.loc3">Nanjing · 2024</em>
-            <figure class="hx-img"><img src="assets/home/nexus.webp" alt="Illustrated masterplan of the green corridor along the disused railway" width="2000" height="1464" loading="lazy" decoding="async"></figure>
-          </a></li>
-          <li><a href="design-yuyuan.html">
-            <b>04</b><span data-i18n="p4.name">Yuyuan East Performing Arts Center</span><em data-i18n="portal.d.loc4">Nanjing · 2024</em>
-            <figure class="hx-img"><img src="assets/home/yuyuan.webp" alt="Street view of the performing arts center at dusk" width="2000" height="1356" loading="lazy" decoding="async"></figure>
-          </a></li>
-          <li class="is-soon"><p><b>05</b><span data-i18n="portal.d.p4">New Wajū: Delta Flood Resilience</span><em data-i18n="ui.soon">Coming next</em></p></li>
-        </ol>
-      </section>
-      <section>
-        <h2><a href="research.html"><span data-i18n="nav.research">Research</span><i aria-hidden="true">→</i></a></h2>
-        <ol>
-          <li><a href="research-carbon.html">
-            <b>01</b><span data-i18n="cn.title">Airport Carbon Neutrality &amp; Digital Twin</span><em data-i18n="portal.r.loc1">Atlanta · 2025</em>
-            <figure class="hx-img"><img src="assets/home/carbon.webp" alt="3D digital twin of the international terminal at Atlanta airport" width="1596" height="1093" loading="lazy" decoding="async"></figure>
-          </a></li>
-          <li><a href="research-park.html">
-            <b>02</b><span data-i18n="pk.shortTitle">Park Access &amp; Road Stress Equity</span><em data-i18n="portal.r.locPark">Atlanta · 2026</em>
-            <figure class="hx-img"><img src="assets/home/park.webp" alt="Map of ten-minute park access in Atlanta by traffic stress" width="1336" height="1861" loading="lazy" decoding="async"></figure>
-          </a></li>
-          <li><a href="research-nepal.html">
-            <b>03</b><span data-i18n="np.shortTitle">Cryosphere Hazards &amp; Healthcare Access</span><em data-i18n="portal.r.locNepal">Nepal · 2026</em>
-            <figure class="hx-img"><img src="assets/home/nepal.webp" alt="Relief map of the Trishuli and Bhote Koshi corridors" width="1141" height="1361" loading="lazy" decoding="async"></figure>
-          </a></li>
-          <li><a href="research-shrinkage.html">
-            <b>04</b><span data-i18n="sh.title">Perforated Urban Shrinkage Re-identification</span><em data-i18n="portal.r.loc2">Nanjing · 2023</em>
-            <figure class="hx-img"><img src="assets/home/shrinkage.webp" alt="Satellite image of an industrial district by the Yangtze in Nanjing" width="1260" height="901" loading="lazy" decoding="async"></figure>
-          </a></li>
-        </ol>
-      </section>
+    <nav class="home-doors" aria-label="Portfolio sections">
+      <a href="design.html"><span data-i18n="nav.design">Design</span><i aria-hidden="true">→</i></a>
+      <a href="research.html"><span data-i18n="nav.research">Research</span><i aria-hidden="true">→</i></a>
     </nav>
 
-    <footer class="home-note">
-      <p class="home-lead" data-i18n="prologue.lead">Urban design is not just about shaping physical spaces — it's about creating environments that connect people, meet their needs, and adapt to future challenges.</p>
-      <p class="home-body" data-i18n="prologue.body">From the renewal of abandoned railways in Nanjing to the design of sustainable waterfronts in Helsinki, my work spans diverse urban contexts. I strive to integrate research with practical, community-focused strategies — making cities vibrant, inclusive, and resilient for all.</p>
+    <footer class="home-foot">
+      <span data-i18n="hero.sub">Selected Works 2020–2026</span>
+      <span data-i18n="hero.meta">Georgia Institute of Technology</span>
+      <a href="mailto:jiajunpeng2001@gmail.com">jiajunpeng2001@gmail.com</a>
     </footer>
   </main>
 
-  <script src="js/i18n.js?v=31"></script>
-  <script>
-  // the stage shows the project under the pointer or keyboard focus; left alone it moves on by itself
-  (() => {
-    const index = document.getElementById('homeIndex');
-    const items = [...index.querySelectorAll('li:not(.is-soon)')];
-    const wide = matchMedia('(min-width: 900px)'), calm = matchMedia('(prefers-reduced-motion: reduce)');
-    let on = 0, busy = false;
-    const show = i => {
-      if (i === on) return;
-      items.forEach((li, k) => { li.classList.toggle('was-on', k === on); li.classList.toggle('is-on', k === i); });
-      on = i;
-    };
-    items.forEach((li, i) => {
-      li.addEventListener('pointerenter', () => { busy = true; show(i); });
-      li.addEventListener('pointerleave', () => { busy = false; });
-      li.addEventListener('focusin', () => { busy = true; show(i); });
-      li.addEventListener('focusout', () => { busy = false; });
-    });
-    setInterval(() => {
-      if (busy || calm.matches || !wide.matches || document.hidden) return;
-      const n = (on + 1) % items.length, im = items[n].querySelector('img');
-      if (im.complete && im.naturalWidth) show(n);
-    }, 4500);
-  })();
-  </script>
+  <script src="js/i18n.js?v=32"></script>
 </body>
 </html>
