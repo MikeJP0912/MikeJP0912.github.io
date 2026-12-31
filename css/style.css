@@ -514,14 +514,14 @@ html[lang="zh"] .cap-title h2 { letter-spacing: 0; }
 .is-home .brand, .is-home .lang { font-family: var(--mono); font-size: 13px; font-weight: 400; letter-spacing: .06em; }
 .is-home .lang { padding: 10px 0; border: 0; border-radius: 0; background: none; }
 .home {
-  min-height: 100svh; padding: 72px var(--pad) clamp(18px, 2.6vh, 32px);
+  min-height: 100svh; padding: 72px var(--pad) 0;
   display: grid; grid-template-rows: minmax(0, 1fr) auto auto;
 }
 /* the top of the photograph is empty sky, so the text drops into it to sit midway above the skyline */
 .home-mid { place-self: center; padding: 16px 0 24px; text-align: center; position: relative; top: calc(clamp(0px, 100svh - 500px, var(--photo)) * .17); z-index: 1; }
 /* the sky of the photograph is pure white, so multiply turns it into the paper of the page */
 .home-photo {
-  display: block; width: calc(100% + 2 * var(--pad)); max-width: none; height: var(--photo); margin: 0 calc(-1 * var(--pad)) clamp(12px, 1.8vh, 22px);
+  display: block; width: calc(100% + 2 * var(--pad)); max-width: none; height: var(--photo); margin: 0 calc(-1 * var(--pad));
   object-fit: cover; object-position: 50% 100%; mix-blend-mode: multiply;
 }
 .home-lead {
@@ -537,10 +537,15 @@ html[lang="zh"] .home-lead {
 .home-doors a { padding: .8em .3em; text-transform: uppercase; letter-spacing: .06em; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .4em; transition: color .2s ease; }
 .home-doors a:hover, .home-doors a:focus-visible { color: var(--red); }
 .home-doors a:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
-.home-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 24px; font: 400 13px/1.7 var(--mono); color: var(--muted); }
+/* the strip carries on the dark of the roofs (#1c1c1b is the median of the last rows of the photograph), and the fade above it hides the edge */
+.home-foot {
+  position: relative; margin: 0 calc(-1 * var(--pad)); padding: 8px var(--pad) 10px; background: #1c1c1b; color: var(--bg);
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 24px; font: 400 13px/20px var(--mono);
+}
+.home-foot::before { content: ""; position: absolute; inset: auto 0 100%; height: calc(var(--photo) * .09); background: linear-gradient(#1c1c1b00, #1c1c1b); pointer-events: none; }
 .home-foot a { text-decoration: none; }
-.home-foot a:hover { color: var(--red); }
-@media (max-width: 720px) { .home-foot { flex-direction: column; align-items: center; font-size: 12px; } }
+.home-foot a:hover, .home-foot a:focus-visible { text-decoration: underline; text-underline-offset: .3em; }
+@media (max-width: 720px) { .home-foot { flex-direction: column; align-items: center; padding-bottom: 14px; font-size: 12px; } }
 
 /* ---------- Info (info.html): the bar of the other pages, the type of the home page, one column of facts ---------- */
 .info a:hover { color: var(--red); }
