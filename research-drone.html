@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Drone Delivery in Three Cities · Jiajun Peng Portfolio</title>
+  <meta name="description" content="Drone delivery station siting, routing and station design in Atlanta, Shenzhen and Chengdu: simulated flights, residents exposed to them, and an interactive 3D station.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400&family=Newsreader:opsz,wght@6..72,400..600&family=Noto+Sans+SC:wght@400&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=41">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html">JIAJUN PENG</a>
+    <div class="top-switch" aria-label="Portfolio sections">
+      <a href="design.html" data-i18n="nav.design">Design</a>
+      <a href="research.html" class="active" data-i18n="nav.research">Research</a>
+      <a href="info.html" data-i18n="nav.info">Info</a>
+    </div>
+    <nav class="topnav" aria-label="Research topics">
+      <a href="research-carbon.html" data-i18n="res.nav1">Carbon Neutrality</a>
+      <a href="research-park.html" data-i18n="res.navPark">Park Equity</a>
+      <a href="research-nepal.html" data-i18n="res.navNepal">ARP Nepal</a>
+      <a href="research-shrinkage.html" data-i18n="res.nav2">Urban Shrinkage</a>
+      <a href="research-drone.html" class="is-cur" aria-current="page" data-i18n="res.navDrone">Drone Delivery</a>
+    </nav>
+    <button class="lang" id="langToggle" aria-label="Switch language">中文</button>
+  </header>
+
+  <main id="top" class="res-page res-single-page">
+    <nav class="proj-crumb" aria-label="Breadcrumb">
+      <a href="research.html" data-i18n="ui.backRes">← All Research Topics</a>
+      <span>05 / 05</span>
+    </nav>
+
+    <article class="res-topic is-standalone sh-study dd-study" id="drone">
+      <header class="res-topic-head">
+        <div class="res-meta">
+          <span class="res-num">05</span>
+          <span class="res-tag" data-i18n="dd.meta">Siting, Routing &amp; Station Design · Atlanta, Shenzhen, Chengdu · 2026</span>
+        </div>
+        <h2 data-i18n="dd.title">Drone Delivery in Three Cities</h2>
+        <p class="res-sub" data-i18n="dd.subtitle">One station on three kinds of ground: suburb, towers, mountains</p>
+        <p class="res-abstract" data-i18n="dd.abstract">Where should drone stations go, and which way should the drones fly? This study places stations and simulates flights in metro Atlanta, in Longhua District in Shenzhen, and in the Dujiangyan and Pengzhou mountains near Chengdu, then counts the residents under each route. A route rule that works in one city can fail in the next. The study ends with a prototype station that serves small, medium and large drones.</p>
+      </header>
+
+      <div class="sh-kpis">
+        <div class="sh-kpi">
+          <strong>−30%</strong>
+          <span data-i18n="dd.kpi1">Atlanta: residents near each flight when drones follow highways, rail and power lines</span>
+        </div>
+        <div class="sh-kpi">
+          <strong>62% → 0%</strong>
+          <span data-i18n="dd.kpi2">Shenzhen: routes blocked by towers, straight line against proposed route</span>
+        </div>
+        <div class="sh-kpi">
+          <strong>93%</strong>
+          <span data-i18n="dd.kpi3">Chengdu: residents cut off by landslides who are in range of a medium drone</span>
+        </div>
+        <div class="sh-kpi">
+          <strong>13 vs 158 min</strong>
+          <span data-i18n="dd.kpi4">Chengdu: time to reach half of them, by drone and on foot</span>
+        </div>
+      </div>
+
+      <section class="sh-block">
+        <div class="sh-sec-head">
+          <p class="d-eyebrow" data-i18n="dd.s1.e">01 · Comparison</p>
+          <h3 data-i18n="dd.s1.h">Same station, three kinds of ground</h3>
+          <p data-i18n="dd.s1.p">Atlanta and Shenzhen test everyday delivery. Chengdu tests rescue after roads fail. All orders, flights and rescues are simulated.</p>
+        </div>
+        <figure class="sh-fig sh-fig-wide">
+          <img src="assets/research/drone/cmp_maps.webp" alt="Axonometric maps of the Atlanta, Shenzhen and Chengdu study areas with stations and drone routes" loading="lazy" decoding="async" data-zoom>
+          <figcaption><b data-i18n="dd.f1.b">Study areas</b><span data-i18n="dd.f1.c">From left: Atlanta, Shenzhen, Chengdu. Each map has its own scale.</span></figcaption>
+        </figure>
+        <div class="sh-table-wrap dd-table">
+          <table class="sh-table">
+            <thead><tr><th><span class="dd-vh" data-i18n="dd.th0">Measure</span></th><th scope="col" data-i18n="dd.tha">Atlanta</th><th scope="col" data-i18n="dd.ths">Shenzhen</th><th scope="col" data-i18n="dd.thc">Chengdu</th></tr></thead>
+            <tbody>
+              <tr><th scope="row" data-i18n="dd.t0">Purpose</th><td data-i18n="dd.t0a">Everyday delivery</td><td data-i18n="dd.t0s">Everyday delivery</td><td data-i18n="dd.t0c">Mountain rescue</td></tr>
+              <tr><th scope="row" data-i18n="dd.t1">Residents in study area</th><td data-i18n="dd.t1a">5.2 million</td><td data-i18n="dd.t1s">2.6 million</td><td data-i18n="dd.t1c">103,500</td></tr>
+              <tr><th scope="row" data-i18n="dd.t2">Residents per km²</th><td>573</td><td>14,800</td><td>68</td></tr>
+              <tr><th scope="row" data-i18n="dd.t3">Stations</th><td>12</td><td>4</td><td data-i18n="dd.t3c">2 and a forward depot</td></tr>
+              <tr><th scope="row" data-i18n="dd.t4">Main obstacle</th><td data-i18n="dd.t4a">No-fly areas</td><td data-i18n="dd.t4s">Towers</td><td data-i18n="dd.t4c">Landslides, weak signal</td></tr>
+              <tr><th scope="row" data-i18n="dd.t5">Straight routes blocked</th><td>9%</td><td>62%</td><td data-i18n="dd.t5c">Not measured</td></tr>
+              <tr><th scope="row" data-i18n="dd.t6">Residents near one flight, shortest → proposed</th><td>2,300 → 1,600 (−30%)</td><td>18,900 → 15,300 (−19%)</td><td data-i18n="dd.t6c">Not measured</td></tr>
+              <tr><th scope="row" data-i18n="dd.t7">Residents with 50+ flights a day</th><td>11,400 → 19,900 (+75%)</td><td>143,000 → 111,500 (−22%)</td><td data-i18n="dd.t7c">Not measured</td></tr>
+              <tr><th scope="row" data-i18n="dd.t8">Extra flight distance</th><td>+12%</td><td>+13%</td><td data-i18n="dd.t8c">Not measured</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="dd-links"><a class="cross-btn is-primary" href="drone/index.html#compare" data-i18n="dd.b.map">Open the interactive maps →</a></p>
+      </section>
+
+      <section class="sh-block">
+        <div class="sh-sec-head">
+          <p class="d-eyebrow" data-i18n="dd.s2.e">02 · Atlanta</p>
+          <h3 data-i18n="dd.s2.h">Route the noise around people</h3>
+          <p data-i18n="dd.s2.p">Twelve stations cover 54% of residents in the four core counties within 9.7 km, with no homes within 1,000 ft of a station. Following highways, rail and power lines cuts the residents near each flight from 2,300 to 1,600 and adds 12% to the distance. The cost is concentration: residents with 50 or more flights a day rise from 11,400 to 19,900.</p>
+        </div>
+        <figure class="sh-fig sh-fig-wide">
+          <img src="assets/research/drone/atl_map.webp" alt="Axonometric map of metro Atlanta with 12 stations, corridor routes, no-fly areas and population columns" loading="lazy" decoding="async" data-zoom>
+          <figcaption><b data-i18n="dd.f2.b">Network</b><span data-i18n="dd.f2.c">Columns show residents per km² in 975 m squares, not building heights.</span></figcaption>
+        </figure>
+        <div class="dd-key"><span><i class="sq" style="--c:#257de0"></i><em data-i18n="dd.k.st">Station</em></span><span><i class="ln" style="--c:#e8601c"></i><em data-i18n="dd.k.rt">Drone route</em></span><span><i class="sq" style="--c:#efb9b2"></i><em data-i18n="dd.k.nf">No-fly area</em></span></div>
+        <figure class="sh-fig sh-fig-wide">
+          <img src="assets/research/drone/atl_rules.webp" alt="Straight, corridor and dispersed route rules compared at one Atlanta station" loading="lazy" decoding="async" data-zoom>
+          <figcaption><b data-i18n="dd.f3.b">Three rules</b><span data-i18n="dd.f3.c">Straight line, corridor and dispersed routes, drawn at station A2. Values cover all 12 stations.</span></figcaption>
+        </figure>
+      </section>
+
+      <section class="sh-block">
+        <div class="sh-sec-head">
+          <p class="d-eyebrow" data-i18n="dd.s3.e">03 · Shenzhen</p>
+          <h3 data-i18n="dd.s3.h">Fly between the towers</h3>
+          <p data-i18n="dd.s3.p">In Longhua, 62% of straight routes at 100 m hit a tower. The Atlanta rule fails here, because people also live along the main roads. Routes that avoid residents directly cut the people near each flight by 19% against the shortest clear route, for 13% more distance. Four stations and 218 shared pickup points put 88% of residents within 400 m of a pickup.</p>
+        </div>
+        <figure class="sh-fig sh-fig-wide">
+          <img src="assets/research/drone/sz_map.webp" alt="Axonometric map of Longhua District with four stations, pickup points, towers and drone routes" loading="lazy" decoding="async" data-zoom>
+          <figcaption><b data-i18n="dd.f4.b">Network</b><span data-i18n="dd.f4.c">Thicker routes carry more orders. Only 24% of mapped buildings have a recorded height, so likely towers are drawn at 100 m. Vertical scale × 1.6.</span></figcaption>
+        </figure>
+        <div class="dd-key"><span><i class="sq" style="--c:#257de0"></i><em data-i18n="dd.k.st">Station</em></span><span><i class="ln" style="--c:#e8601c"></i><em data-i18n="dd.k.rt">Drone route</em></span><span><i class="dot" style="--c:#333333"></i><em data-i18n="dd.k.pk">Pickup point</em></span><span><i class="sq" style="--c:#4d4a45"></i><em data-i18n="dd.k.tw">Tower over 120 m</em></span></div>
+        <div class="sh-split dd-split">
+        <figure class="sh-fig">
+          <img src="assets/research/drone/sz_heat.webp" alt="Two heat maps of daily flights in Longhua, for the shortest clear route and for routes that avoid residents" loading="lazy" decoding="async" data-zoom>
+          <figcaption><b data-i18n="dd.f5.b">Flights a day</b><span data-i18n="dd.f5.c">Avoiding residents lowers the number with 50 or more flights a day from 143,000 to 111,500, but those with 100 or more rise from 23,400 to 27,200.</span></figcaption>
+        </figure>
+          <div class="sh-bars dd-bars">
+            <p class="sh-bars-title" data-i18n="dd.bt">Residents within 150 m of one flight, Shenzhen</p>
+            <div class="sh-bar-row"><span data-i18n="dd.b0">Straight line, 62% blocked</span><span class="sh-bar-track"><i style="width:99%;--c:#a5a39b"></i></span><b>18,700</b></div>
+            <div class="sh-bar-row"><span data-i18n="dd.b1">Shortest clear route</span><span class="sh-bar-track"><i style="width:100%;--c:#a5a39b"></i></span><b>18,900</b></div>
+            <div class="sh-bar-row"><span data-i18n="dd.b2">Follow roads and rail</span><span class="sh-bar-track"><i style="width:100%;--c:#a5a39b"></i></span><b>18,900</b></div>
+            <div class="sh-bar-row"><span data-i18n="dd.b3">Avoid residents, proposed</span><span class="sh-bar-track"><i style="width:81%;--c:#257de0"></i></span><b>15,300</b></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="sh-block">
+        <div class="sh-sec-head">
+          <p class="d-eyebrow" data-i18n="dd.s4.e">04 · Chengdu</p>
+          <h3 data-i18n="dd.s4.h">When the road is gone</h3>
+          <p data-i18n="dd.s4.p">If a quarter of the 2008 earthquake landslides move again, about 1,900 mountain residents lose road access, on average over 40 runs. Two stations and a forward depot can reach 93% of them with a medium drone. Half are reached in 13 minutes, against 158 minutes on foot. The radio link is the weak point: if the signal ends at 2 km, reach falls to 18%, the average of four scenarios.</p>
+        </div>
+        <figure class="sh-fig sh-fig-wide">
+          <img src="assets/research/drone/cd_map.webp" alt="Axonometric terrain map of the Dujiangyan and Pengzhou mountains with stations, cut-off villages and landslides" loading="lazy" decoding="async" data-zoom>
+          <figcaption><b data-i18n="dd.f6.b">Rescue network</b><span data-i18n="dd.f6.c">One scenario: a quarter of the 2008 landslides move again. Vertical scale × 1.4.</span></figcaption>
+        </figure>
+        <div class="dd-key"><span><i class="sq" style="--c:#257de0"></i><em data-i18n="dd.k.sd">Station or depot</em></span><span><i class="ln" style="--c:#e8601c"></i><em data-i18n="dd.k.rt">Drone route</em></span><span><i class="dot on" style="--c:#257de0"></i><em data-i18n="dd.k.vr">Village reached in 30 min</em></span><span><i class="dot" style="--c:#d0312d"></i><em data-i18n="dd.k.vo">Village out of range</em></span><span><i class="ln" style="--c:#d0312d"></i><em data-i18n="dd.k.rd">Road near a 2008 slide</em></span></div>
+        <figure class="sh-fig sh-fig-wide">
+          <img src="assets/research/drone/cd_ground.webp" alt="Terrain sections under the longest flight from each site with the 120 m height limit" loading="lazy" decoding="async" data-zoom>
+          <figcaption><b data-i18n="dd.f8.b">Terrain</b><span data-i18n="dd.f8.c">Ground under the longest flight from each site. The orange line is the 120 m height limit. Vertical scale × 4.</span></figcaption>
+        </figure>
+        <div class="sh-split dd-split dd-split-even">
+        <figure class="sh-fig">
+          <img src="assets/research/drone/cd_curve.webp" alt="Share of cut-off residents reached by minutes after the call, by drone and on foot" loading="lazy" decoding="async" data-zoom>
+          <figcaption><b data-i18n="dd.f7.b">Speed</b><span data-i18n="dd.f7.c">Minutes after the call on the horizontal axis. Drone times include 10 minutes to launch.</span></figcaption>
+        </figure>
+          <div class="sh-bars dd-bars">
+            <p class="sh-bars-title" data-i18n="dd.ct">Cut-off residents in range of a medium drone, by scenario</p>
+            <div class="sh-bar-row"><span data-i18n="dd.c0">August 2010 storm</span><span class="sh-bar-track"><i style="width:76%;--c:#a5a39b"></i></span><b>76%</b></div>
+            <div class="sh-bar-row"><span data-i18n="dd.c1">2% of 2008 slides</span><span class="sh-bar-track"><i style="width:83%;--c:#a5a39b"></i></span><b>83%</b></div>
+            <div class="sh-bar-row"><span data-i18n="dd.c2">5% of 2008 slides</span><span class="sh-bar-track"><i style="width:76%;--c:#a5a39b"></i></span><b>76%</b></div>
+            <div class="sh-bar-row"><span data-i18n="dd.c3">10% of 2008 slides</span><span class="sh-bar-track"><i style="width:87%;--c:#a5a39b"></i></span><b>87%</b></div>
+            <div class="sh-bar-row"><span data-i18n="dd.c4">25%, shown here</span><span class="sh-bar-track"><i style="width:93%;--c:#257de0"></i></span><b>93%</b></div>
+            <div class="sh-bar-row"><span data-i18n="dd.c5">All 2008 slides</span><span class="sh-bar-track"><i style="width:89%;--c:#a5a39b"></i></span><b>89%</b></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="sh-block">
+        <div class="sh-sec-head">
+          <p class="d-eyebrow" data-i18n="dd.s5.e">05 · Station design</p>
+          <h3 data-i18n="dd.s5.h">Lift the drone yard off the ground</h3>
+          <p data-i18n="dd.s5.p">One prototype holds 20 drones of three sizes and handles up to 300 orders a day in simulation. This is a design study: structure, noise, electrical load and fire safety still need engineering checks.</p>
+        </div>
+        <div class="sh-tabs" role="tablist" aria-label="Station drawings">
+          <button type="button" class="sh-tab active" role="tab" aria-selected="true" data-dd-st="scene" data-i18n="dd.st.scene">Eye level</button>
+          <button type="button" class="sh-tab" role="tab" aria-selected="false" data-dd-st="axo" data-i18n="dd.st.axo">Exploded view</button>
+          <button type="button" class="sh-tab" role="tab" aria-selected="false" data-dd-st="size" data-i18n="dd.st.size">Three drones</button>
+          <button type="button" class="sh-tab" role="tab" aria-selected="false" data-dd-st="loop" data-i18n="dd.st.loop">Delivery loop</button>
+        </div>
+        <div class="sh-panel active" data-dd-st-panel="scene">
+        <figure class="sh-fig sh-fig-wide">
+          <img src="assets/research/drone/scene.webp" alt="Drone delivery station seen from the parking lot, glass pickup hall below and screened drone yard above" loading="lazy" decoding="async" data-zoom>
+          <figcaption><b data-i18n="dd.p.scene.b">From the parking lot</b><span data-i18n="dd.p.scene.c">Glass pickup hall below, drone yard behind louvres above. Surroundings are illustrative.</span></figcaption>
+        </figure>
+        </div>
+        <div class="sh-panel" data-dd-st-panel="axo">
+        <figure class="sh-fig sh-fig-wide">
+          <img src="assets/research/drone/st_axo.webp" alt="Exploded axonometric of the station from acoustic screen to ground floor" loading="lazy" decoding="async" data-zoom>
+          <figcaption><b data-i18n="dd.p.axo.b">Layers</b><span data-i18n="dd.p.axo.c">A timber frame carries the flight deck 4.8 m above the parking lot, on 30 parking stalls.</span></figcaption>
+        </figure>
+        </div>
+        <div class="sh-panel" data-dd-st-panel="size">
+        <figure class="sh-fig sh-fig-wide">
+          <img src="assets/research/drone/st_drones.webp" alt="Small, medium and large drones with a person and a box at one scale" loading="lazy" decoding="async" data-zoom>
+          <figcaption><b data-i18n="dd.p.size.b">Fleet</b><span data-i18n="dd.p.size.c">12 small, 6 medium and 2 large pads. Dimensions follow the Wing 8000-A, DJI Matrice 400 and DJI FlyCart 30.</span></figcaption>
+        </figure>
+        </div>
+        <div class="sh-panel" data-dd-st-panel="loop">
+        <figure class="sh-fig sh-fig-wide">
+          <img src="assets/research/drone/st_loop.webp" alt="Eight steps of a delivery from power and charging to drop and return" loading="lazy" decoding="async" data-zoom>
+          <figcaption><b data-i18n="dd.p.loop.b">Eight steps</b><span data-i18n="dd.p.loop.c">From power and charging to drop and return. Distances are shortened and drones enlarged.</span></figcaption>
+        </figure>
+        </div>
+        <p class="dd-links"><a class="cross-btn is-primary" href="drone/station.html" data-i18n="dd.b.st">Open the 3D station and delivery animation →</a></p>
+      </section>
+
+      <section class="sh-block sh-block-last" id="data">
+        <div class="sh-sec-head">
+          <p class="d-eyebrow" data-i18n="dd.s6.e">06 · Data and limits</p>
+          <h3 data-i18n="dd.s6.h">What the numbers rest on</h3>
+          <p data-i18n="dd.s6.p">Orders are simulated from where people live, not taken from any company. Residents are counted at home, so people at work or school are missed. The Shenzhen and Chengdu runs do not include current airspace permissions.</p>
+        </div>
+        <dl class="dd-src">
+          <dt data-i18n="dd.d0">Roads, buildings, power lines</dt><dd>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, ODbL</dd>
+          <dt data-i18n="dd.d1">Atlanta population and airspace</dt><dd>U.S. Census Bureau 2020 Census and ACS 2020–2024; FAA UAS Facility Maps</dd>
+          <dt data-i18n="dd.d2">China population</dt><dd><a href="https://www.worldpop.org/">WorldPop</a> R2025A, CC BY 4.0</dd>
+          <dt data-i18n="dd.d3">Building height</dt><dd><a href="https://zenodo.org/records/7923866">CNBH-10 m</a>, CC BY 4.0</dd>
+          <dt data-i18n="dd.d4">Terrain</dt><dd><a href="https://registry.opendata.aws/copernicus-dem/">Copernicus DEM GLO-30</a>: produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA; all rights reserved</dd>
+          <dt data-i18n="dd.d5">Landslides</dt><dd><a href="https://catalog.data.gov/dataset/landslides-associated-with-the-2008-wenchuan-earthquake">USGS, 2008 Wenchuan inventory</a>; <a href="https://essd.copernicus.org/articles/11/35/2019/">post-earthquake landslides, ESSD 2019</a>, CC BY 4.0</dd>
+          <dt data-i18n="dd.d6">Trees in the scene</dt><dd>Based on <a href="https://github.com/dgreenheck/ez-tree">EZ-Tree</a>, MIT</dd>
+        </dl>
+      </section>
+    </article>
+
+    <nav class="proj-pager" aria-label="Study pagination">
+      <a class="pager-link" href="research-shrinkage.html"><small data-i18n="ui.prevStudy4">Previous Study · 04</small><strong data-i18n="sh.title">← Perforated Urban Shrinkage Re-identification</strong></a>
+      <a class="pager-all" href="research.html" data-i18n="ui.allResearch">All Research</a>
+      <a class="pager-link is-next" href="design.html"><small data-i18n="portal.d.part">Part I · Spatial Practice</small><strong data-i18n="res.toDesignFwd">Explore Design Works →</strong></a>
+    </nav>
+  </main>
+
+  <!-- LIGHTBOX FOR HIGH-RES DIAGRAMS -->
+  <div class="sh-lightbox" id="shLightbox" hidden aria-modal="true" role="dialog">
+    <button type="button" class="sh-lb-close" id="shLbClose" aria-label="Close">×</button>
+    <img id="shLbImg" src="" alt="">
+  </div>
+
+  <footer class="foot">
+    <p>JIAJUN PENG · Georgia Tech · <a class="mail" href="mailto:jiajunpeng2001@gmail.com">jiajunpeng2001@gmail.com</a></p>
+  </footer>
+
+  <script src="js/i18n.js?v=41"></script>
+  <script src="js/research.js?v=41"></script>
+</body>
+</html>

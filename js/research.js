@@ -37,6 +37,8 @@
   bindTabs('data-np-rq5', 'data-np-rq5-panel');
   // Research 04: Round-1 Identification 4-view tabs
   bindTabs('data-sh-tab', 'data-sh-panel');
+  // Research 05: Drone delivery station drawings
+  bindTabs('data-dd-st', 'data-dd-st-panel');
 
   // ---------- Research 01: Concourse F Floor-by-Floor EUI Calculator Explorer ----------
   // Exact data from Final Report Tables 5, 7, 8, 9, and 10

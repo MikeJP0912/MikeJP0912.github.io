@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drone Delivery Station: Interactive Model</title>
+<style>
+:root{--ink:#191919;--sub:#5f5f5c;--line:#dcdbd5;--paper:#f5f5f2;--card:#fffffff2;--or:#d9581a;--bl:#1f6fc4}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--paper);color:var(--ink);font:14px/1.6 "Segoe UI",-apple-system,"Helvetica Neue",Arial,sans-serif}
+canvas{display:block;position:fixed;inset:0;outline:none}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:4px;padding:5px 11px;cursor:pointer;min-height:32px}
+button:hover{border-color:#8d8c86}
+button[aria-pressed=true],button[aria-selected=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--bl);outline-offset:2px}
+a{color:var(--bl)}
+nav{position:fixed;inset:0 0 auto 0;height:48px;background:#fff;border-bottom:1px solid var(--line);display:flex;gap:4px;padding:0 16px;z-index:6;overflow-x:auto}
+nav a{display:flex;align-items:center;padding:0 16px;color:var(--sub);text-decoration:none;font-size:15px;white-space:nowrap;border-bottom:3px solid transparent;border-top:3px solid transparent}
+nav a:hover{color:var(--ink)}nav a[aria-current]{color:var(--ink);font-weight:600;border-bottom-color:#e8601c}nav .sp{flex:1}
+#left{position:fixed;left:16px;top:64px;width:316px;max-height:calc(100% - 80px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px}
+h1{font-size:19px;line-height:1.35;margin:0 0 2px}
+#left>p{margin:0 0 12px;color:var(--sub);font-size:13px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px}
+h2{font-size:13px;margin:14px 0 6px;color:var(--sub);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+.hint{font-size:12.5px;color:var(--sub);margin:10px 0 0}
+label.sl{display:block;margin-top:12px;font-size:13px}
+label.sl b{float:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--ink);margin:4px 0 0}
+#steps button{display:flex;width:100%;gap:10px;text-align:left;border:0;border-radius:0;border-bottom:1px solid var(--line);padding:7px 8px}
+#steps button i{font-style:normal;color:var(--sub);width:14px;font-variant-numeric:tabular-nums}
+#steps button[aria-pressed=true] i{color:#cfcfca}
+#info{position:fixed;right:16px;top:64px;width:320px;max-height:calc(100% - 178px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px}
+#info h3{margin:0 0 6px;font-size:17px;line-height:1.4}
+#info p{margin:0 0 10px}
+#info .x{position:absolute;right:8px;top:8px;border:0;min-height:28px;padding:2px 9px;font-size:17px}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:0 14px;font-size:13px}
+dl>*{margin:0;padding:6px 0;border-top:1px solid var(--line)}
+dt{color:var(--sub)}
+dd{text-align:right;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:11.5px;line-height:18px;padding:0 6px;border-radius:3px;margin-left:6px;white-space:nowrap}
+.tData{background:#dcebdc;color:#205c2b}.tCode{background:#dbe7f5;color:#1d4c86}.tDesign{background:#f6e6d6;color:#8a4210}.tCalc{background:#e7e5df;color:#44433f}
+#bar{position:fixed;left:348px;right:16px;bottom:16px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px;display:flex;gap:10px;align-items:center}
+#bar input{flex:1;min-width:80px;margin:0}
+#bar span{font-size:13px;color:var(--sub);white-space:nowrap;font-variant-numeric:tabular-nums}
+.lb{position:fixed;left:0;top:0;pointer-events:none;background:#fff;border:1px solid #b9b8b1;border-radius:3px;font-size:12px;line-height:1.35;padding:2px 7px;white-space:nowrap;will-change:transform}
+.lb.k{background:var(--ink);color:#fff;border-color:var(--ink)}
+#left,#info,#bar{z-index:3}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:#fff;font-size:12.5px;padding:2px 8px;border-radius:3px;display:none;z-index:5}
+#info table{width:100%;border-collapse:collapse;font-size:13px;margin:0 0 12px;font-variant-numeric:tabular-nums}
+#info th{font-weight:400;color:var(--sub);text-align:right;padding:4px 0;vertical-align:bottom;line-height:1.3}
+#info td{text-align:right;padding:6px 0 6px 6px;border-top:1px solid var(--line)}
+#info th:first-child,#info td:first-child{text-align:left;padding-left:0}
+.big{font-size:27px;line-height:1.2;font-weight:700;font-variant-numeric:tabular-nums}
+.ok{color:#205c2b}.no{color:#a83213}
+#chk{list-style:none;margin:0 0 10px;padding:0;font-size:13px}
+#chk li{padding:4px 0;border-top:1px solid var(--line);color:var(--sub)}
+#chk li.on{color:var(--ink)}#chk li::before{content:"○";margin-right:8px}#chk li.on::before{content:"✓";color:#205c2b}
+#load{position:fixed;left:calc(50% + 160px);top:50%;transform:translate(-50%,-50%);color:var(--sub)}
+#err{z-index:9;position:fixed;inset:0;display:none;place-items:center;background:var(--paper);text-align:center;padding:24px}
+[hidden]{display:none!important}
+@media(max-width:860px){
+ #left{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:42%;padding:12px}
+ #left>p{display:none}
+ nav{padding:0 4px}nav a{padding:0 11px;font-size:14px}nav .sp{display:none}
+ #info{left:8px;right:8px;top:56px;width:auto;max-height:31%;padding:12px}
+ #bar{left:8px;right:8px;bottom:calc(42% + 14px);padding:6px 10px;gap:6px}
+ #steps{display:grid;grid-template-columns:1fr 1fr}
+}
+nav .back{color:var(--ink)}
+#cr{position:fixed;left:50%;transform:translateX(-50%);bottom:6px;white-space:nowrap;z-index:2;font-size:11px;color:var(--sub);background:#f5f5f2cc;padding:1px 6px;border-radius:3px}#cr a{color:inherit}
+@media(max-width:860px){#cr{bottom:auto;top:52px}}
+body:has(#cmp:not([hidden])) #cr{left:10px;transform:none;top:54px;bottom:auto;white-space:normal;max-width:190px}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<nav aria-label="Pages"><a class="back" href="../research-drone.html">← Study</a><a href="index.html#compare">Compare</a><a href="index.html#atlanta">Atlanta</a><a href="index.html#shenzhen">Shenzhen</a><a href="index.html#chengdu">Chengdu</a><span class="sp"></span><a href="station.html" aria-current="page">Station model</a></nav>
+<div id="left">
+  <h1>Community Drone Delivery Station</h1>
+  <p>A prototype for large parking lots in metro Atlanta</p>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-tab="part">Parts</button><button role="tab" data-tab="flow">Process</button><button role="tab" data-tab="calc">Capacity</button>
+  </div>
+  <section id="p-part">
+    <h2>View</h2><div class="row" id="views"></div>
+    <label class="sl" id="slw" hidden><span id="sln"></span><b id="slv"></b><input type="range" id="sl" min="0" max="100" value="100"></label>
+    <h2>Show one system</h2><div class="row" id="sys"></div>
+    <p class="hint">Click any part to see its size and basis. Drag to rotate, scroll to zoom, right-drag to pan.</p>
+  </section>
+  <section id="p-flow">
+    <h2 style="margin-top:0">Drone size</h2><div class="row" id="fleet" style="margin-bottom:10px"></div>
+    <div id="steps"></div>
+    <div class="row" style="margin-top:12px"><button id="one" aria-pressed="false">Loop this step</button><button id="recam">Reset view</button></div>
+    <p class="hint">Plays all three sizes in turn. Time is compressed. Set the flight distance under Capacity.</p>
+  </section>
+  <section id="p-calc">
+    <h2 style="margin-top:0">Orders per day</h2>
+    <label class="sl">Small, up to 5 lb<b id="vS"></b><input type="range" id="rS" min="0" max="300" step="10" value="140"></label>
+    <label class="sl">Medium, up to 11 lb<b id="vM"></b><input type="range" id="rM" min="0" max="150" step="5" value="70"></label>
+    <label class="sl">Large, up to 66 lb<b id="vL"></b><input type="range" id="rL" min="0" max="60" step="2" value="20"></label>
+    <h2>Trip and charging</h2>
+    <label class="sl">Average one-way distance<b id="vD"></b><input type="range" id="rD" min="0.5" max="7" step="0.5" value="3"></label>
+    <label class="sl">Average load, share of the limit<b id="vW"></b><input type="range" id="rW" min="10" max="100" step="5" value="65"></label>
+    <label class="sl">Charging power available<b id="vP"></b><input type="range" id="rP" min="25" max="100" step="5" value="100"></label>
+  </section>
+</div>
+<div id="info" aria-live="polite" hidden></div>
+<div id="bar" hidden><button id="play">Pause</button><input type="range" id="tl" min="0" max="1000" value="0" aria-label="Timeline"><span id="tt"></span></div>
+<div id="labels"></div><div id="tip"></div>
+<div id="load">Loading the model…</div>
+<div id="err"><p>The 3D library did not load.<br>This page needs an internet connection to get three.js from cdn.jsdelivr.net.</p></div>
+<script src="data.js?v=41"></script>
+<script src="app.js?v=41"></script>
+</body>
+</html>

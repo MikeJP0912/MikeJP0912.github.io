@@ -1184,3 +1184,25 @@ html[lang="en"] :is(.nx-plate ol, .d-card figcaption) { font-size-adjust: .44; }
 :is(.eyebrow, .d-eyebrow, .rt-sub, .sh-scale-tag, .soon-grid-art span) { letter-spacing: .08em; }
 .top-switch a, .topnav a.is-cur, .dir-meta b, .dir-chips span, .proj-crumb a, .proj-crumb span { font-weight: 400; }
 .sh-table td, .wj-table td { font-variant-numeric: lining-nums tabular-nums; }
+
+/* ---------- Research 05: Drone delivery ---------- */
+.dd-key { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: -4px 0 22px; font-size: 12.5px; color: var(--muted); }
+.dd-key span { display: inline-flex; align-items: center; gap: 7px; }
+.dd-key em { font-style: normal; }
+.dd-key i { width: 11px; height: 11px; background: var(--c); flex: none; }
+.dd-key i.ln { width: 18px; height: 3px; }
+.dd-key i.dot { border-radius: 50%; border: 2px solid var(--c); background: #fff; }
+.dd-key i.dot.on { background: var(--c); }
+.dd-table .sh-table tbody th { font-weight: 400; color: var(--muted); white-space: normal; min-width: 170px; }
+.dd-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.dd-links { margin: 20px 0 0; }
+.dd-split { grid-template-columns: minmax(0, 460px) minmax(0, 1fr); align-items: center; }
+.dd-split-even { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+.dd-bars { margin-top: 0; }
+.dd-bars .sh-bar-row { grid-template-columns: minmax(110px, 190px) minmax(0, 1fr) 52px; }
+.dd-src { margin: 0; display: grid; grid-template-columns: minmax(130px, 220px) minmax(0, 1fr); font-size: 13.5px; line-height: 1.55; }
+.dd-src > * { margin: 0; padding: 10px 14px 10px 0; border-top: 1px solid var(--line); }
+.dd-src dt { color: var(--muted); }
+@media (max-width: 900px) { .dd-split, .dd-split-even { grid-template-columns: minmax(0, 1fr); } }
+/* five topics do not fit beside the tabs on narrow screens; the Research tab lists them all */
+@media (max-width: 940px) { .topnav[aria-label="Research topics"] { display: none; } .topnav[aria-label="Research topics"] + .lang { margin-left: auto; } }
