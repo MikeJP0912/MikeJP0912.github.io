@@ -32,21 +32,19 @@ const r2t = (X, Y, Z = 0) => new THREE.Vector3(X - CX, Z, -(Y - CY)); // Rhino p
 // Under a drawing the camera sits on that drawing's own view (reg:), so the model lines up with it before it appears.
 const SCENES = [
   { view: 'title' },   // 0 title over the finished corridor
-  { view: 'map' },     // 1 location (sheet): the plan zooms out to the city map, the site on its place in it
-  { view: 'low' },     // 2 existing conditions (sheet): down along the old tracks
-  { view: 'site' },    // 3 the disused line today: no new buildings, the tracks in red
-  { view: 'top' },     // 4 strategy (sheet): straight down on the corridor
-  { view: 'site' },    // 5 structure: the four areas on the ground
-  { view: 'site' },    // 6 the design grows
-  { view: 'west' },    // 7 section 1 & 2: the riverside
-  { view: 'east' },    // 8 section 3 & 4: the gateway
-  { view: 'net' },     // 9 blue-green network (sheet, a plan drawn on the model's coordinates)
-  { view: 'walk' },    // 10 walkable reach (sheet)
-  { view: 'height' },  // 11 building heights (sheet)
-  { view: 'close' },   // 12 toolkit (sheet): in close among the new blocks
-  { view: 'mp' },      // 13 masterplan (sheet)
-  { view: 'axw' },     // 14 axonometric, west (sheet)
-  { view: 'axe' },     // 15 axonometric, east (sheet)
+  { view: 'map' },     // 1 location, today, history (sheet): the plan zooms out to the city map, the site on its place in it
+  { view: 'site' },    // 2 the disused line today: no new buildings, the tracks in red
+  { view: 'site' },    // 3 structure: the four areas on the ground
+  { view: 'site' },    // 4 the design grows
+  { view: 'west' },    // 5 section 1 & 2: the riverside
+  { view: 'east' },    // 6 section 3 & 4: the gateway
+  { view: 'net' },     // 7 blue-green network (sheet, a plan drawn on the model's coordinates)
+  { view: 'walk' },    // 8 walkable reach (sheet)
+  { view: 'height' },  // 9 building heights (sheet)
+  { view: 'close' },   // 10 toolkit (sheet): in close among the new blocks
+  { view: 'mp' },      // 11 masterplan (sheet)
+  { view: 'axw' },     // 12 axonometric, west (sheet)
+  { view: 'axe' },     // 13 axonometric, east (sheet)
 ];
 const N = SCENES.length - 1;
 section.style.setProperty('--story-length', Math.round(100 * (N + 1)) + 'vh');
@@ -252,17 +250,17 @@ function plantTrees() {
 
 // ---------- labels: the places named on the portfolio's two axonometrics (Rhino plan points, 0 = ground) ----------
 const TAGS = [
-  // section 1 & 2 (scene 7)
-  { k: 'nx.t.community', at: [-470, 1650, 30], s: 7 }, { k: 'nx.t.wetland', at: [-530, 1440, 4], s: 7 },
-  { k: 'nx.t.riverside', at: [-790, 1300, 72], s: 7 }, { k: 'nx.t.museum', at: [-690, 1090, 25], s: 7 },
-  { k: 'nx.t.corridor', at: [-955, 1420, 4], s: 7 }, { k: 'nx.t.creative', at: [-230, 1330, 20], s: 7 },
+  // section 1 & 2 (scene 5)
+  { k: 'nx.t.community', at: [-470, 1650, 30], s: 5 }, { k: 'nx.t.wetland', at: [-530, 1440, 4], s: 5 },
+  { k: 'nx.t.riverside', at: [-790, 1300, 72], s: 5 }, { k: 'nx.t.museum', at: [-690, 1090, 25], s: 5 },
+  { k: 'nx.t.corridor', at: [-955, 1420, 4], s: 5 }, { k: 'nx.t.creative', at: [-230, 1330, 20], s: 5 },
   
-  // the link, then section 3 & 4 (scene 8)
-  { k: 'nx.t.verdant', at: [480, 1325, 4], s: 8 }, { k: 'nx.t.westnexus', at: [1000, 1255, 40], s: 8 },
-  { k: 'nx.t.revival', at: [1450, 1170, 4], s: 8 }, { k: 'nx.t.market', at: [1650, 1110, 14], s: 8 },
-  { k: 'nx.t.harmonia', at: [1640, 1290, 50], s: 8 }, { k: 'nx.t.harmonia', at: [1810, 930, 80], s: 8 },
-  { k: 'nx.t.horizons', at: [1990, 1260, 60], s: 8 }, { k: 'nx.t.gateway', at: [2230, 1040, 90], s: 8 },
-  { k: 'nx.t.interchange', at: [2050, 760, 28], s: 8 }, { k: 'nx.t.greenway', at: [2650, 960, 4], s: 8 },
+  // the link, then section 3 & 4 (scene 6)
+  { k: 'nx.t.verdant', at: [480, 1325, 4], s: 6 }, { k: 'nx.t.westnexus', at: [1000, 1255, 40], s: 6 },
+  { k: 'nx.t.revival', at: [1450, 1170, 4], s: 6 }, { k: 'nx.t.market', at: [1650, 1110, 14], s: 6 },
+  { k: 'nx.t.harmonia', at: [1640, 1290, 50], s: 6 }, { k: 'nx.t.harmonia', at: [1810, 930, 80], s: 6 },
+  { k: 'nx.t.horizons', at: [1990, 1260, 60], s: 6 }, { k: 'nx.t.gateway', at: [2230, 1040, 90], s: 6 },
+  { k: 'nx.t.interchange', at: [2050, 760, 28], s: 6 }, { k: 'nx.t.greenway', at: [2650, 960, 4], s: 6 },
 ];
 for (const t of TAGS) {
   const el = document.createElement('div');
@@ -322,9 +320,7 @@ const VIEWS = {
   site:  { dir: VIEW, box: 'site', m: 0.9, ox: 0.08, oy: -0.04 }, // ox: + = model moves right, clear of the caption
   west:  { dir: VIEW, box: 'west', m: 0.86, ox: 0.16 },
   east:  { dir: VIEW, box: 'east', m: 0.9, ox: 0.12 },
-  low:   { dir: [-0.98, 0.3, -0.2], box: 'site', m: 1.1 },       // from the Yangtze end, low along the line
   close: { dir: [-0.62, 0.62, 1.0], box: 'close', m: 1.0 },
-  top:   { plan: true },
 };
 for (const k in REG) VIEWS[k] = { reg: k };
 let baseFov = 28;
@@ -361,9 +357,13 @@ function regView(key) {
 const clearReg = () => { for (const k in regCache) delete regCache[k]; needsRender = true; };
 section.querySelectorAll('.rt-sheet img').forEach(im => im.addEventListener('load', clearReg));
 document.addEventListener('langchange', () => requestAnimationFrame(clearReg));
+// phones: the first sheet shows one part at a time
+const one = section.querySelector('.nx-one'), tabs = [...section.querySelectorAll('.nx-tabs button')];
+tabs.forEach(b => b.addEventListener('click', () => {
+  one.dataset.tab = b.dataset.tab; tabs.forEach(x => x.setAttribute('aria-pressed', x === b)); clearReg();
+}));
 function frameView(v) {
   if (v.reg) return regView(v.reg);
-  if (v.plan) return planView();
   const k0 = Math.tan(THREE.MathUtils.degToRad(baseFov / 2));
   const [yaw, pitch] = yp(v.dir);
   const dir = new THREE.Vector3(Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch), Math.cos(pitch) * Math.cos(yaw));
@@ -390,8 +390,10 @@ function viewAt(u) {
   const a = frameView(VIEWS[SCENES[i].view]), b = frameView(VIEWS[SCENES[i + 1].view]);
   if (t <= 0) return a;
   let dy = b.yaw - a.yaw; dy -= Math.round(dy / (2 * Math.PI)) * 2 * Math.PI;
-  return { yaw: a.yaw + dy * t, pitch: a.pitch + (b.pitch - a.pitch) * t,
-    dist: Math.exp(Math.log(a.dist) + (Math.log(b.dist) - Math.log(a.dist)) * t), tgt: a.tgt.clone().lerp(b.tgt, t) };
+  // pan in step with the zoom, so the model stays in the frame when the scale changes a lot (city map <-> corridor)
+  const dist = a.dist * Math.pow(b.dist / a.dist, t);
+  const pan = Math.abs(b.dist / a.dist - 1) < 0.05 ? t : (dist - a.dist) / (b.dist - a.dist);
+  return { yaw: a.yaw + dy * t, pitch: a.pitch + (b.pitch - a.pitch) * t, dist, tgt: a.tgt.clone().lerp(b.tgt, pan) };
 }
 const K_ORTHO = Math.tan(THREE.MathUtils.degToRad(0.6)); // near-parallel projection, as the portfolio's axonometrics
 function placeCamera({ yaw, pitch, dist, tgt }) {
@@ -411,7 +413,7 @@ function placeCamera({ yaw, pitch, dist, tgt }) {
 // ---------- state from progress ----------
 const tmp = new THREE.Vector3(), tc = new THREE.Color(), RED_C = new THREE.Color(RED);
 let cover = false, u = 0;
-const GROW = { west: [5.25, 5.75], nexus: [5.4, 5.9], east: [5.5, 6.0] }; // the design rises west to east
+const GROW = { west: [3.25, 3.75], nexus: [3.4, 3.9], east: [3.5, 4.0] }; // the design rises west to east
 function applyState(P) {
   u = P * N;
   cover = false;
@@ -421,28 +423,29 @@ function applyState(P) {
     if (u > k - 1.5 && !s.dataset.eager) { s.dataset.eager = 1; s.querySelectorAll('img[loading="lazy"]').forEach(im => { im.loading = 'eager'; }); }
     s.style.opacity = o.toFixed(3);
     s.style.visibility = o > 0.001 ? 'visible' : 'hidden';
+    s.classList.toggle('rt-live', o > 0.5);
     if (o > 0.999) cover = true;
   }
   // before / after: the finished corridor in the title; under the location sheet it turns back to the disused line,
   // and the design grows again after the structure scene
-  const before = u < 1 ? ramp(u, 0.965, 0.99) : 1 - ramp(u, 5.2, 5.7); // 1 = the line as it is today
+  const before = u < 1 ? ramp(u, 0.965, 0.99) : 1 - ramp(u, 3.2, 3.7); // 1 = the line as it is today
   for (const [k, g] of Object.entries(design)) {
     const s = u < 1 ? 1 - ramp(u, 0.965, 0.99) : ramp(u, ...GROW[k]);
     g.visible = s > 0.005; g.scale.y = Math.max(0.005, s);
   }
-  const tr = u < 1 ? 1 - ramp(u, 0.965, 0.99) : ramp(u, 5.55, 6.0);
+  const tr = u < 1 ? 1 - ramp(u, 0.965, 0.99) : ramp(u, 3.55, 4.0);
   trees.visible = tr > 0.005; trees.scale.set(1, Math.max(0.005, tr), 1);
   for (const k of DESIGN_GROUND) if (MATS[k]) MATS[k].color.copy(MATS[k].userData.col).lerp(OLD, before);
   // the tracks: red while the line is shown as a barrier, back to grey before the zones come in
-  const rr = ramp(u, 2.55, 3.0) * (1 - ramp(u, 4.4, 4.9));
+  const rr = ramp(u, 1.55, 2.0) * (1 - ramp(u, 2.4, 2.9));
   if (MATS.rail) MATS.rail.color.copy(MATS.rail.userData.col).lerp(RED_C, rr * 0.6);
-  for (const m of railLines) { m.visible = rr > 0.002; m.material.uniforms.uOpacity.value = 0.85 * rr; m.material.uniforms.uReveal.value = ramp(u, 2.45, 3.0); }
+  for (const m of railLines) { m.visible = rr > 0.002; m.material.uniforms.uOpacity.value = 0.85 * rr; m.material.uniforms.uReveal.value = ramp(u, 1.45, 2.0); }
   // the four areas in the structure scene
-  const zo = ramp(u, 4.55, 5.0) * (1 - ramp(u, 5.3, 5.7));
+  const zo = ramp(u, 2.55, 3.0) * (1 - ramp(u, 3.3, 3.7));
   zoneG.visible = zo > 0.002;
   for (const { fill, line } of zoneParts) {
     fill.material.opacity = 0.42 * zo;
-    line.material.uniforms.uOpacity.value = 0.95 * zo; line.material.uniforms.uReveal.value = ramp(u, 4.5, 5.0);
+    line.material.uniforms.uOpacity.value = 0.95 * zo; line.material.uniforms.uReveal.value = ramp(u, 2.5, 3.0);
   }
   placeCamera(viewAt(u));
   for (const c of [...caps, ...chaps]) {

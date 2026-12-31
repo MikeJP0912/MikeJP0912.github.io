@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400&family=Newsreader:opsz,wght@6..72,400..600&family=Noto+Sans+SC:wght@400&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=42">
+  <link rel="stylesheet" href="css/style.css?v=43">
   <script type="importmap">
   {
     "imports": {
@@ -38,46 +38,70 @@
 
   <main id="top">
     <!-- 03 GREEN NEXUS : the disused Nanjing West Railway, scroll-driven story (js/nexus.js) -->
-    <section class="story" id="nexus" style="--story-length: 1600vh">
+    <section class="story" id="nexus" style="--story-length: 1400vh">
       <div class="stage">
         <canvas class="gl" id="nexusCanvas" aria-label="Interactive 3D model of the Nanjing West Railway corridor renewal"></canvas>
         <div class="fade-top" id="nexusFade" aria-hidden="true"></div>
         <div class="labels" id="nexusLabels" aria-hidden="true"></div>
         <!-- sheets: portfolio drawings that cover the 3D view (data-k = scene) -->
-        <div class="rt-sheet" data-k="1">
-          <div class="rt-text">
+        <!-- one page: where the line is, what it is today, who uses it, how it came about. Phones show three tabs (js/nexus.js) -->
+        <div class="rt-sheet nx-one" data-k="1" data-tab="1">
+          <div class="mx-tabs nx-tabs"><button type="button" data-tab="1" aria-pressed="true" data-i18n="nx.tab.1">Location</button><button type="button" data-tab="2" aria-pressed="false" data-i18n="nx.tab.2">Today</button><button type="button" data-tab="3" aria-pressed="false" data-i18n="nx.tab.3">History</button></div>
+          <figure class="nx-map p1"><img src="assets/nexus/mapping.webp" alt="Location map of the site in Nanjing: the Yangtze, the Ming city wall, the historical axis, Xuanwu Lake and the railway" decoding="async" width="2400" height="1698">
+            <ul class="nx-key">
+              <li><svg viewBox="0 0 24 16" aria-hidden="true"><circle cx="12" cy="8" r="5.5" fill="none" stroke="#8e1b22" stroke-width="3.4" stroke-dasharray="2.9 1.4"/></svg><span data-i18n="nx.key.wharf">Wharf</span></li>
+              <li><svg viewBox="0 0 24 16" aria-hidden="true"><path d="M1 4h22v8H1z" fill="#6b6b6b"/></svg><span data-i18n="nx.key.hist">Historical district</span></li>
+              <li><svg viewBox="0 0 24 16" aria-hidden="true"><path d="M1 4h22v8H1z" fill="#000"/></svg><span data-i18n="nx.key.river">River system</span></li>
+              <li><svg viewBox="0 0 24 16" aria-hidden="true"><path d="M1 4h22v8H1z" fill="#fff"/><path d="M1 12l8-8M5 12l8-8M9 12l8-8M13 12l8-8M17 12l6-6M1 8l4-4M21 12l2-2" stroke="#000" stroke-width="1.6"/></svg><span data-i18n="nx.key.open">Open green space</span></li>
+              <li><svg viewBox="0 0 24 16" aria-hidden="true"><path d="M1.5 4.5h21v7h-21z" fill="none" stroke="#c8504c"/></svg><span data-i18n="nx.key.site">Site</span></li>
+              <li><svg viewBox="0 0 24 16" aria-hidden="true"><path d="M1 8h22" stroke="#8e1b22" stroke-width="3.4" stroke-dasharray="3.4 1.6"/></svg><span data-i18n="nx.key.axis">Historical axis</span></li>
+              <li><svg viewBox="0 0 24 16" aria-hidden="true"><circle cx="12" cy="8" r="5.6" fill="none" stroke="#a83c62" stroke-width="1.7" stroke-dasharray="4 1.9"/></svg><span data-i18n="nx.key.shop">Commercial center</span></li>
+              <li><svg viewBox="0 0 24 16" aria-hidden="true"><path d="M1 8h22" stroke="#111" stroke-width="3.4" stroke-dasharray="6 1.4 1.4 1.4"/></svg><span data-i18n="nx.key.wall">Ancient city wall</span></li>
+              <li><svg viewBox="0 0 24 16" aria-hidden="true"><path d="M1 8h22" stroke="#d0775a" stroke-width="4.4" stroke-dasharray="9.6 1.4"/></svg><span data-i18n="nx.key.rail">Railway track</span></li>
+            </ul></figure>
+          <div class="rt-text nx-loc p1">
             <p class="d-eyebrow" data-i18n="nx.loc.e">Location</p>
             <h3 data-i18n="nx.loc.h">Between the Yangtze and the old city</h3>
-            <p data-i18n="nx.loc.p">The area holds the old town inside the Ming city wall with its historical streets, highly modern districts and pockets of undeveloped land. Through it runs the abandoned Nanjing West Railway, from the Yangtze riverside to the Zhongyangmen interchange.</p>
+            <p data-i18n="nx.loc.p">The abandoned Nanjing West Railway runs from the Yangtze riverside to the Zhongyangmen interchange, past the old town inside the Ming city wall.</p>
           </div>
-          <div class="nx-stack">
-            <figure class="rt-fig"><img src="assets/nexus/mapping.webp" alt="Location map of the site in Nanjing: the Yangtze, the Ming city wall, the historical axis, Xuanwu Lake and the railway" decoding="async" width="2400" height="1698"></figure>
-            <figure class="nx-strip"><img src="assets/nexus/timeline.webp" alt="Timeline of the railway, from the Ming royal dockyard at Longjiang Pass to the end of passenger service at Nanjing West Station" loading="lazy" decoding="async" width="2400" height="302"></figure>
-          </div>
-        </div>
-        <div class="rt-sheet" data-k="2">
-          <div class="rt-text">
+          <div class="rt-text nx-now p2">
             <p class="d-eyebrow" data-i18n="nx.is.e">Existing conditions</p>
             <h3 data-i18n="nx.is.h">A line that divides</h3>
-            <p data-i18n="nx.is.p">Left behind by the trains, the corridor collects rubbish, cuts across streets and turns its back on the neighbourhoods along it. Yet people still use it every day — to rest, meet, play and trade.</p>
+            <p data-i18n="nx.is.p">The corridor collects rubbish and cuts across streets, yet people still use it every day. Close to homes and public transport, it is well placed to become a greenway.</p>
           </div>
-          <div class="rt-issues">
-            <figure><img src="assets/nexus/issue_eco.webp" alt="" loading="lazy" decoding="async"><figcaption><b>01</b><span data-i18n="nx.is.eco">Poor sanitation and ecology</span></figcaption></figure>
-            <figure><img src="assets/nexus/issue_traffic.webp" alt="" loading="lazy" decoding="async"><figcaption><b>02</b><span data-i18n="nx.is.traffic">Blocking urban traffic</span></figcaption></figure>
-            <figure><img src="assets/nexus/issue_image.webp" alt="" loading="lazy" decoding="async"><figcaption><b>03</b><span data-i18n="nx.is.image">A problem for the city image</span></figcaption></figure>
+          <div class="nx-iss p2">
+            <figure><img src="assets/nexus/issue_eco.webp" alt="" decoding="async"><figcaption><b>01</b><span data-i18n="nx.is.eco">Poor sanitation and ecology</span></figcaption></figure>
+            <figure><img src="assets/nexus/issue_traffic.webp" alt="" decoding="async"><figcaption><b>02</b><span data-i18n="nx.is.traffic">Blocking urban traffic</span></figcaption></figure>
+            <figure><img src="assets/nexus/issue_image.webp" alt="" decoding="async"><figcaption><b>03</b><span data-i18n="nx.is.image">A problem for the city image</span></figcaption></figure>
+          </div>
+          <div class="nx-ppl p2">
             <p class="rt-sub" data-i18n="nx.is.people">People and activities along the line</p>
-            <figure class="nx-people"><img src="assets/nexus/people.webp" alt="People along the railway: elderly resting, friends meeting, workers on a lunch break, board games, family outings, children's games" loading="lazy" decoding="async" width="2400" height="1193"></figure>
+            <figure><img src="assets/nexus/people/01.webp" alt="" decoding="async" width="480" height="480"><figcaption data-i18n="nx.pp.elderly">Elders at rest</figcaption></figure>
+            <figure><img src="assets/nexus/people/02.webp" alt="" decoding="async" width="480" height="480"><figcaption data-i18n="nx.pp.alone">Time alone</figcaption></figure>
+            <figure><img src="assets/nexus/people/03.webp" alt="" decoding="async" width="480" height="480"><figcaption data-i18n="nx.pp.friends">Friends meet</figcaption></figure>
+            <figure><img src="assets/nexus/people/04.webp" alt="" decoding="async" width="480" height="480"><figcaption data-i18n="nx.pp.couple">Couples date</figcaption></figure>
+            <figure><img src="assets/nexus/people/05.webp" alt="" decoding="async" width="480" height="480"><figcaption data-i18n="nx.pp.workers">Workers at lunch</figcaption></figure>
+            <figure><img src="assets/nexus/people/06.webp" alt="" decoding="async" width="480" height="480"><figcaption data-i18n="nx.pp.chat">Neighbours chat</figcaption></figure>
+            <figure><img src="assets/nexus/people/07.webp" alt="" decoding="async" width="480" height="480"><figcaption data-i18n="nx.pp.board">Board games</figcaption></figure>
+            <figure><img src="assets/nexus/people/08.webp" alt="" decoding="async" width="480" height="480"><figcaption data-i18n="nx.pp.family">Family outing</figcaption></figure>
+            <figure><img src="assets/nexus/people/09.webp" alt="" decoding="async" width="480" height="480"><figcaption data-i18n="nx.pp.fair">At the market</figcaption></figure>
+            <figure><img src="assets/nexus/people/10.webp" alt="" decoding="async" width="480" height="480"><figcaption data-i18n="nx.pp.kids">Children talk</figcaption></figure>
+            <figure><img src="assets/nexus/people/11.webp" alt="" decoding="async" width="480" height="480"><figcaption data-i18n="nx.pp.games">Children play</figcaption></figure>
           </div>
+          <ol class="nx-tl p3" aria-label="Timeline of the railway">
+            <li style="--i:1"><b>1373</b><span data-i18n="nx.tl.1373">Royal dockyard, named Longjiang Pass</span></li>
+            <li style="--i:2"><b>1882</b><span data-i18n="nx.tl.1882">First passenger port opens</span></li>
+            <li style="--i:3"><b>1908</b><span data-i18n="nx.tl.1908">First train terminal in Nanjing</span></li>
+            <li style="--i:4"><b>1909</b><span data-i18n="nx.tl.1909">City tram enters service</span></li>
+            <li style="--i:5"><b>1911</b><span data-i18n="nx.tl.1911">Railway completed</span></li>
+            <li style="--i:6"><b>1927</b><span data-i18n="nx.tl.1927">Renamed Nanjing Railway Station</span></li>
+            <li style="--i:7"><b>1933</b><span data-i18n="nx.tl.1933">Train ferry opens, runs until 1973</span></li>
+            <li style="--i:8"><b>1947</b><span data-i18n="nx.tl.1947">Largest station in China at the time</span></li>
+            <li style="--i:9"><b>1968</b><span data-i18n="nx.tl.1968">Merged with the Peace Arch freight yard, renamed Nanjing West</span></li>
+            <li style="--i:10"><b>2012</b><span data-i18n="nx.tl.2012">Passenger service ends at Nanjing West</span></li>
+          </ol>
         </div>
-        <div class="rt-sheet" data-k="4">
-          <div class="rt-text">
-            <p class="d-eyebrow" data-i18n="nx.st.e">Strategy</p>
-            <h3 data-i18n="nx.st.h">Commerce and daily life, renewed together</h3>
-            <p data-i18n="nx.st.p">An accessible but overlooked open space, close to homes and reached by public transport, the railway is ideal for an urban greenway. New services, shops, lodging, markets, cafés and public uses are matched to what residents do every day — daily needs, exercise, conversation, rest and play.</p>
-          </div>
-          <figure class="rt-fig"><img src="assets/nexus/strategy.webp" alt="Renewal of the historical district: commercial formats and residents' activities and how they influence each other" decoding="async" loading="lazy" width="2000" height="1805"></figure>
-        </div>
-        <div class="rt-sheet nx-wide" data-k="9">
+        <div class="rt-sheet nx-wide" data-k="7">
           <div class="rt-text">
             <p class="d-eyebrow" data-i18n="nx.an.e">Analysis</p>
             <h3 data-i18n="nx.net.h">Blue-green network</h3>
@@ -85,7 +109,7 @@
           </div>
           <figure class="rt-fig"><img src="assets/nexus/an_network.webp" alt="Plan: the green nexus along the railway and where it meets the rivers" decoding="async" loading="lazy" width="3000" height="995"></figure>
         </div>
-        <div class="rt-sheet nx-wide" data-k="10">
+        <div class="rt-sheet nx-wide" data-k="8">
           <div class="rt-text">
             <p class="d-eyebrow" data-i18n="nx.an.e">Analysis</p>
             <h3 data-i18n="nx.walk.h">Walkable reach</h3>
@@ -93,7 +117,7 @@
           </div>
           <figure class="rt-fig"><img src="assets/nexus/an_walk.webp" alt="Plan: areas within a 5- and 10-minute walk of the new green space" decoding="async" loading="lazy" width="3000" height="995"></figure>
         </div>
-        <div class="rt-sheet nx-wide" data-k="11">
+        <div class="rt-sheet nx-wide" data-k="9">
           <div class="rt-text">
             <p class="d-eyebrow" data-i18n="nx.an.e">Analysis</p>
             <h3 data-i18n="nx.ht.h">Building heights</h3>
@@ -101,7 +125,7 @@
           </div>
           <figure class="rt-fig"><img src="assets/nexus/an_height.webp" alt="Plan: heights of the new buildings in four bands" decoding="async" loading="lazy" width="3000" height="995"></figure>
         </div>
-        <div class="rt-sheet nx-wide" data-k="12">
+        <div class="rt-sheet nx-wide" data-k="10">
           <div class="rt-text">
             <p class="d-eyebrow" data-i18n="nx.tk.e">Toolkit</p>
             <h3 data-i18n="nx.tk.h">Modules and planting</h3>
@@ -117,20 +141,20 @@
             <div class="nx-plate nx-plate-v"><picture><source media="(min-width: 721px)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><img src="assets/nexus/toolkit_m2.webp" alt="" decoding="async" loading="lazy" width="1200" height="576"></picture><ol><li data-i18n="nx.v1">Lawn</li><li data-i18n="nx.v2">Event plaza</li><li data-i18n="nx.v3">Shrubs</li><li data-i18n="nx.v4">Flower beds</li><li data-i18n="nx.v5">Half open</li><li data-i18n="nx.v6">Small deciduous</li><li data-i18n="nx.v7">Blossoming trees</li><li data-i18n="nx.v8">Canopy grove</li><li data-i18n="nx.v9">Pond</li></ol></div>
           </div></div>
         </div>
-        <div class="rt-sheet rt-dw" data-k="13">
+        <div class="rt-sheet rt-dw" data-k="11">
           <figure class="rt-fig"><img src="assets/nexus/masterplan.webp" alt="Illustrated masterplan of the green nexus" decoding="async" loading="lazy" width="3000" height="1537">
             <figcaption><b>A</b><span data-i18n="nx.dw.plan">Masterplan: the green nexus from the Yangtze to the Zhongyangmen interchange</span></figcaption></figure>
         </div>
-        <div class="rt-sheet rt-dw" data-k="14">
+        <div class="rt-sheet rt-dw" data-k="12">
           <figure class="rt-fig"><img src="assets/nexus/axon_west.webp" alt="Axonometric of sections 1 and 2, the riverside" decoding="async" loading="lazy" width="3000" height="1926">
             <figcaption><b>B</b><span data-i18n="nx.dw.west">Axonometric, sections 1 &amp; 2: the riverside and the West Nexus</span></figcaption></figure>
         </div>
-        <div class="rt-sheet rt-dw" data-k="15">
+        <div class="rt-sheet rt-dw" data-k="13">
           <figure class="rt-fig"><img src="assets/nexus/axon_east.webp" alt="Axonometric of sections 3 and 4, the gateway" decoding="async" loading="lazy" width="3000" height="1926">
             <figcaption><b>C</b><span data-i18n="nx.dw.east">Axonometric, sections 3 &amp; 4: the park, the new communities and the gateway</span></figcaption></figure>
         </div>
         <!-- cards over the 3D model -->
-        <aside class="chap" data-k="5">
+        <aside class="chap" data-k="3">
           <p class="d-eyebrow" data-i18n="nx.zn.e">Structure</p>
           <h3 data-i18n="nx.zn.h">Four areas around the old rail yard</h3>
           <div class="d-keys">
@@ -149,19 +173,19 @@
             <h2 data-i18n="p3.title">Revitalized Urban Green Nexus</h2>
             <p class="sub" data-i18n="p3.sub">Renewing the disused Nanjing West Railway as a green link through the city · Nanjing, China · 2024</p>
           </article>
-          <article class="cap" data-k="3">
+          <article class="cap" data-k="2">
             <h3 data-i18n="p3.c1h">Four kilometres of disused track</h3>
             <p data-i18n="p3.c1">The old line runs about 4 km from the Yangtze riverside to the Zhongyangmen interchange. Its fenced tracks and rail yard cut the neighbourhoods on either side apart.</p>
           </article>
-          <article class="cap" data-k="6">
+          <article class="cap" data-k="4">
             <h3 data-i18n="p3.c2h">A green nexus across the city</h3>
             <p data-i18n="p3.c2">New homes, culture and parks grow along the line: the rail yard in the west becomes a riverside neighbourhood, the middle a linear park, and the east a gateway at the interchange.</p>
           </article>
-          <article class="cap" data-k="7">
+          <article class="cap" data-k="5">
             <h3 data-i18n="p3.c3h">Sections 1 &amp; 2 · The riverside</h3>
             <p data-i18n="p3.c3">Historical structures take on new uses: the Nanjing West Railway Station becomes a railway history museum, beside a wetland park with sports facilities and a new community on the old yard.</p>
           </article>
-          <article class="cap" data-k="8">
+          <article class="cap" data-k="6">
             <h3 data-i18n="p3.c4h">Sections 3 &amp; 4 · The gateway</h3>
             <p data-i18n="p3.c4">Ecological restoration, recreation and a new type of community meet at the Zhongyangmen interchange, where the elevated greenway lands in the Gateway Nexus.</p>
           </article>
@@ -211,7 +235,7 @@
       <a href="https://github.com/dgreenheck/ez-tree">EZ-Tree</a> by Daniel Greenheck (MIT)</p>
   </footer>
 
-  <script src="js/i18n.js?v=42"></script>
-  <script type="module" src="js/nexus.js?v=42"></script>
+  <script src="js/i18n.js?v=43"></script>
+  <script type="module" src="js/nexus.js?v=43"></script>
 </body>
 </html>
