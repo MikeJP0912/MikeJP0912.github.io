@@ -30,7 +30,7 @@
   // Research 02: Atlanta Park Accessibility walk & transit tabs
   bindTabs('data-pk-walk', 'data-pk-walk-panel');
   bindTabs('data-pk-tr', 'data-pk-tr-panel');
-  // Research 03: ARP Nepal Phase 1 & Phase 2 tabs
+  // Research 03: Nepal Resilience Phase 1 & Phase 2 tabs
   bindTabs('data-np-p1', 'data-np-p1-panel');
   bindTabs('data-np-exp', 'data-np-exp-panel');
   bindTabs('data-np-rq4', 'data-np-rq4-panel');
