@@ -38,18 +38,13 @@ const SCENES = [
   { view: 'plan' },     // 3 strategy matrix (sheet)
   { view: 'harbour' },  // 4 masterplan in 3D, the waterfront route grows
   { view: 'explode' },  // 5 layers lifted apart
-  { view: 'nodes' },    // 6 sea level: normal 2024
-  { view: 'nodes' },    // 7 maximum 2024
-  { view: 'nodes' },    // 8 2050
-  { view: 'nodes' },    // 9 2100
-  { view: 'nodes' },    // 10 toolkit (sheet)
-  { view: 'nodes' },    // 11 masterplan drawing (sheet)
-  { view: 'nodes' },    // 12 axonometric (sheet)
-  { view: 'nodes' },    // 13 toolkit render (sheet)
+  { view: 'nodes' },    // 6 sea level: the slider on the card moves through the four scenarios (scrolling does not)
+  { view: 'nodes' },    // 7 toolkit (sheet)
+  { view: 'nodes' },    // 8 masterplan drawing (sheet)
+  { view: 'nodes' },    // 9 axonometric (sheet)
 ];
 const N = SCENES.length - 1;
 section.style.setProperty('--story-length', Math.round(100 * (N + 1)) + 'vh');
-const SEA0 = 6; // scene of the normal 2024 sea level; SEA0 + 3 = 2100
 
 // sea levels per node, in the node file's heights (land at +11; the harbour model is the same ground 11 m lower):
 // read from the water boxes of the portfolio's scenario matrix (keypoint analysis.3dm, one column per scenario)
@@ -221,6 +216,37 @@ loader.load('assets/models/retreat_context.glb', gltf => {
   done();
 }, undefined, err => console.error(err));
 
+// everything of a node (ground, buildings, line work) is cut off at its water surface: the opaque water box covers what is
+// below, and nothing under water may show through it or be outlined
+renderer.localClippingEnabled = true;
+const dryPlane = {}, edgePlane = {}, edgeMat = {};
+for (const k of NODE_ORDER) {
+  dryPlane[k] = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); edgePlane[k] = dryPlane[k].clone();
+  edgeMat[k] = EDGE.clone(); edgeMat[k].clippingPlanes = [edgePlane[k]];
+}
+// railings go with the deck they stand on: triangles ordered by the height of their foot (the lowest railing point
+// within ~2 m), highest first, so drawing only the first ones leaves out the railings of flooded decks
+const railing = {}; // node -> [{ g, feet }]
+function sortByFoot(g, k) {
+  g = g.index ? g.toNonIndexed() : g;
+  const p = g.attributes.position, n = p.count / 3, foot = new Map(), key = (x, z) => x * 100003 + z, C = 1;
+  for (let i = 0; i < p.count; i++) {
+    const h = key(Math.floor(p.getX(i) / C), Math.floor(p.getZ(i) / C)), y = p.getY(i);
+    if (!(foot.get(h) <= y)) foot.set(h, y);
+  }
+  const base = new Float32Array(n);
+  for (let t = 0; t < n; t++) {
+    let b = Infinity;
+    const x = Math.floor((p.getX(3 * t) + p.getX(3 * t + 1) + p.getX(3 * t + 2)) / 3 / C), z = Math.floor((p.getZ(3 * t) + p.getZ(3 * t + 1) + p.getZ(3 * t + 2)) / 3 / C);
+    for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) b = Math.min(b, foot.get(key(x + i, z + j)) ?? Infinity);
+    base[t] = b;
+  }
+  const order = [...base.keys()].sort((a, b) => base[b] - base[a]), idx = new Uint32Array(3 * n);
+  order.forEach((t, i) => { idx[3 * i] = 3 * t; idx[3 * i + 1] = 3 * t + 1; idx[3 * i + 2] = 3 * t + 2; });
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  (railing[k] ??= []).push({ g, feet: order.map(t => base[t]) });
+  return g;
+}
 loader.load('assets/models/retreat_nodes.glb', gltf => {
   meshesOf(gltf, (group, key, g) => {
     if (!nodeGroups[group]) { nodeGroups[group] = new THREE.Group(); nodes.add(nodeGroups[group]); }
@@ -228,11 +254,19 @@ loader.load('assets/models/retreat_nodes.glb', gltf => {
     if (key === 'water') {
       // the block's water box: bottom at Z -30, top at the sea level; scaled from its bottom
       g.translate(0, 30, 0);
-      m = new THREE.Mesh(g, mat('water')); m.position.y = -30; nodeWater[group] = m;
+      // 0.3 m wider than the ground on every side, so no ground shows through on the cut faces
+      g.computeBoundingBox();
+      const c = g.boundingBox.getCenter(new THREE.Vector3()), z = g.boundingBox.getSize(new THREE.Vector3());
+      g.translate(-c.x, 0, -c.z); g.scale(1 + 0.6 / z.x, 1, 1 + 0.6 / z.z); g.translate(c.x, 0, c.z);
+      // same slope offset as the ground, so that ground 0.2 m above the water still shows dry; the small constant lets
+      // the water win where it lies in the same plane (the cut sides of the block)
+      const wm = mat('water'); wm.polygonOffset = true; wm.polygonOffsetFactor = 1; wm.polygonOffsetUnits = -4;
+      m = new THREE.Mesh(g, wm); m.position.y = -30; nodeWater[group] = m;
       m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), EDGE));
     } else {
-      m = new THREE.Mesh(g, mat(key));
-      if (key === 'land' || key === 'bldg') m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), EDGE));
+      if (key === 'rail' || key === 'glass') g = sortByFoot(g, group);
+      m = new THREE.Mesh(g, mat(key)); m.material.clippingPlanes = [dryPlane[group]];
+      if (key === 'land' || key === 'bldg') m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), edgeMat[group]));
     }
     m.castShadow = key !== 'water' && key !== 'glass'; m.receiveShadow = true;
     nodeGroups[group].add(m);
@@ -304,7 +338,7 @@ function personGeometry() { // a simple figure, 1.75 m: body and head
 }
 const TREE_GREENS = [0x6f8a4a, 0x7a9452, 0x667f43, 0x84995a].map(c => new THREE.Color(c)), WET_GREEN = new THREE.Color(0x93a86a);
 const PEOPLE_COLS = [0x34363c, 0x4a5462, 0x2f4a6a, 0x6b5a4c, 0xe8e4da, 0xa8463a, 0x5e6b4f].map(c => new THREE.Color(c));
-const nodePeople = {}; // node -> { mesh, list } (people on ground the water covers are hidden)
+const nodeLife = {}; // node -> [{ mesh, list, mats }] (trees and people on ground the water covers are hidden)
 function buildLife(d) {
   if (lifeBuilt) return; lifeBuilt = true;
   const { crown, trunk } = treeGeometry(), person = personGeometry();
@@ -313,8 +347,9 @@ function buildLife(d) {
   const personMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 });
   const D = new THREE.Object3D();
   const thin = a => isSmall ? a.filter((_, i) => i % 2 === 0) : a;
+  const floodable = (mesh, list) => ({ mesh, list, mats: list.map((_, i) => { const a = new THREE.Matrix4(); mesh.getMatrixAt(i, a); return a; }) });
   function addTrees(list, parent, dx, dy, dz) {
-    list = thin(list); if (!list.length) return;
+    list = thin(list); if (!list.length) return [];
     const c = new THREE.InstancedMesh(crown, crownMat, list.length), t = new THREE.InstancedMesh(trunk, trunkMat, list.length);
     list.forEach(([x, y, z, s, kind], i) => {
       const k = (kind ? 0.62 : 1) * s * 1.1;
@@ -323,6 +358,7 @@ function buildLife(d) {
       c.setColorAt(i, (kind ? WET_GREEN : TREE_GREENS[i % TREE_GREENS.length]).clone().offsetHSL(0, 0, (lrand() - 0.5) * 0.05));
     });
     for (const m of [c, t]) { m.castShadow = true; m.receiveShadow = true; m.computeBoundingSphere(); parent.add(m); }
+    return [c, t].map(m => floodable(m, list));
   }
   function addPeople(list, parent, dx, dy, dz, big) { // drawn a little larger than life (big), as figures in a drawing
     list = thin(list); if (!list.length) return null;
@@ -332,25 +368,26 @@ function buildLife(d) {
       m.setMatrixAt(i, D.matrix); m.setColorAt(i, PEOPLE_COLS[Math.floor(lrand() * PEOPLE_COLS.length)]);
     });
     m.castShadow = false; m.receiveShadow = true; m.computeBoundingSphere(); parent.add(m);
-    return { mesh: m, list, mats: list.map((_, i) => { const a = new THREE.Matrix4(); m.getMatrixAt(i, a); return a; }) };
+    return floodable(m, list);
   }
   // harbour: trees go with the green layer (lifted with it in the explode), people stay on the base
   addTrees(d.harbour.trees, layers.green, -CENTRE.x, -CENTRE.y, -CENTRE.z);
   harbourPeople = addPeople(d.harbour.people, layers.base, -CENTRE.x, -CENTRE.y, -CENTRE.z, 1.3)?.mesh || null;
   for (const k of NODE_ORDER) {
     const n = d.nodes[k]; if (!n || !nodeGroups[k]) continue;
-    addTrees(n.trees, nodeGroups[k], 0, 0, 0);
-    nodePeople[k] = addPeople(n.people, nodeGroups[k], 0, 0, 0, 1.5);
+    nodeLife[k] = [...addTrees(n.trees, nodeGroups[k], 0, 0, 0), addPeople(n.people, nodeGroups[k], 0, 0, 0, 1.5)].filter(Boolean);
   }
-  peopleLevel = {}; shadowKey = ''; needsRender = true;
+  floodLevel = {}; shadowKey = ''; needsRender = true;
 }
-let harbourPeople = null, peopleLevel = {};
+let harbourPeople = null, floodLevel = {};
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
-function floodPeople(k, level) { // hide the people standing where the water now is
-  const P = nodePeople[k]; if (!P || peopleLevel[k] === level) return;
-  peopleLevel[k] = level;
-  P.list.forEach(([, y], i) => P.mesh.setMatrixAt(i, y < level + 0.15 ? ZERO : P.mats[i]));
-  P.mesh.instanceMatrix.needsUpdate = true;
+function floodLife(k, level) { // hide the trees and people standing where the water now is
+  const L = nodeLife[k]; if (!L || floodLevel[k] === level) return;
+  floodLevel[k] = level;
+  for (const P of L) {
+    P.list.forEach(([, y], i) => P.mesh.setMatrixAt(i, y < level + 0.15 ? ZERO : P.mats[i]));
+    P.mesh.instanceMatrix.needsUpdate = true;
+  }
 }
 
 // ---------- labels: the three key nodes (on the harbour in the masterplan scene, over the blocks in the sea scenes) ----------
@@ -470,8 +507,8 @@ function placeCamera({ yaw, pitch, dist, tgt }) {
   camera.updateMatrixWorld();
 }
 
-// ---------- sea level: scroll through the four scenarios, or drag the slider ----------
-let seaDrag = null; // slider value while the slider is in charge (cleared by any scroll input)
+// ---------- sea level: set by the slider on the card only (0 = normal 2024 ... 3 = 2100) ----------
+let sea4 = 0;
 const levelAt = (k, s) => { // node k, scenario position s (0..3, fractional between scenarios)
   const L = SEA[k], i = Math.min(2, Math.floor(s)), f = s - i;
   return L[i] + (L[i + 1] - L[i]) * f;
@@ -491,6 +528,7 @@ function applyState(P) {
     if (u > k && u < k + 1 && sheets.some(x => +x.dataset.k === k + 1)) o = 1;
     s.style.opacity = o.toFixed(3);
     s.style.visibility = o > 0.001 ? 'visible' : 'hidden';
+    s.classList.toggle('rt-live', o > 0.5);
     if (o > 0.999) cover = true;
   }
   // harbour <-> blocks between the explode and the first sea level
@@ -508,9 +546,14 @@ function applyState(P) {
   const rr = ramp(u, 3.5, 4.0);
   for (const m of [routeMesh, routeXray]) if (m) { m.material.uniforms.uReveal.value = rr; m.material.uniforms.uOpacity.value = rr > 0 ? 0.95 : 0; }
   // sea level
-  const s = seaDrag ?? clamp01((u - SEA0) / 3) * 3;
-  for (const k of NODE_ORDER) { if (nodeWater[k]) nodeWater[k].scale.y = (30 + levelAt(k, s)) / 30; floodPeople(k, +levelAt(k, s).toFixed(2)); }
-  if (seaInput && seaDrag === null) seaInput.value = s.toFixed(3);
+  const s = sea4;
+  for (const k of NODE_ORDER) {
+    const l = levelAt(k, s);
+    if (nodeWater[k]) nodeWater[k].scale.y = (30 + l) / 30;
+    dryPlane[k].constant = -(l - 11 + 0.01) * nodes.scale.y; edgePlane[k].constant = -(l - 11 + 0.12) * nodes.scale.y;
+    for (const { g, feet } of railing[k] || []) { let c = feet.findIndex(y => y < l); if (c < 0) c = feet.length; g.setDrawRange(0, c * 3); }
+    floodLife(k, +l.toFixed(2));
+  }
   seaTicks.forEach((el, i) => el.classList.toggle('on', Math.abs(s - i) < 0.5));
   sun.target.position.set(0, 0, 0); sun.position.set(-700, 900, 350);
   placeCamera(viewAt(u));
@@ -526,7 +569,7 @@ function applyState(P) {
   }
   chaps.forEach(c => c.querySelectorAll('.d-keys span').forEach(sp => sp.classList.add('on')));
   // node tags: on the harbour in the masterplan scene, over the blocks in the sea scenes
-  const onHarbour = 1 - ramp(Math.abs(u - 4), 0.2, 0.4), onBlocks = ramp(u, 5.8, 6.0) * (1 - ramp(u, 9.25, 9.5));
+  const onHarbour = 1 - ramp(Math.abs(u - 4), 0.2, 0.4), onBlocks = ramp(u, 5.8, 6.0) * (1 - ramp(u, 6.25, 6.5));
   const w = canvas.clientWidth, h = canvas.clientHeight;
   for (const [k, { el, anchor, site }] of Object.entries(tags)) {
     const blocks = u > 5.5;
@@ -578,11 +621,10 @@ const STOPS = SCENES.map((_, k) => k / N);
 let tween = null;
 const scrollForP = p => section.offsetTop + p * (section.offsetHeight - window.innerHeight);
 function glideTo(pn, dur) {
-  tween = { y0: window.scrollY, y1: scrollForP(pn), t0: performance.now(), dur: reduced ? 0 : dur ?? Math.min(6000, 2600 + 26000 * Math.abs(pn - target)) };
+  tween = { y0: window.scrollY, y1: scrollForP(pn), t0: performance.now(), dur: reduced ? 0 : dur ?? Math.min(6000, 2600 + 2000 * N * Math.abs(pn - target)) };
 }
 const nextBtn = document.getElementById('retreatNext'), prevBtn = document.getElementById('retreatPrev');
 function step(dir) {
-  seaDrag = null;
   const from = tween ? tween.p1 : target;
   const n = dir > 0 ? STOPS.find(s => s > from + 0.004) : [...STOPS].reverse().find(s => s < from - 0.004);
   if (n === undefined) {
@@ -595,7 +637,7 @@ function step(dir) {
 nextBtn?.addEventListener('click', () => step(1));
 prevBtn?.addEventListener('click', () => step(-1));
 let lastInput = 0, touching = false, scrollDir = 0, lastTarget = target;
-const takeOver = () => { tween = null; lastInput = performance.now(); if (seaDrag !== null) { seaDrag = null; needsRender = true; } };
+const takeOver = () => { tween = null; lastInput = performance.now(); };
 window.addEventListener('wheel', takeOver, { passive: true });
 window.addEventListener('touchstart', e => { if (seaInput && e.target === seaInput) return; touching = true; takeOver(); }, { passive: true });
 window.addEventListener('touchend', () => { touching = false; lastInput = performance.now(); }, { passive: true });
@@ -609,11 +651,16 @@ window.addEventListener('scroll', () => {
   if (Math.abs(target - lastTarget) > 1e-5) scrollDir = Math.sign(target - lastTarget);
   lastTarget = target;
 }, { passive: true });
-// the slider takes over the sea level without scrolling; snapping waits until the page is scrolled again
-seaInput?.addEventListener('input', () => { tween = null; seaDrag = +seaInput.value; needsRender = true; });
+seaInput?.addEventListener('input', () => { sea4 = +seaInput.value; needsRender = true; });
+if (seaInput) seaInput.value = 0; // browsers may restore an old value on reload
+// strategy matrix on phones: the buttons pick the stage shown
+const mxTabs = [...section.querySelectorAll('.mx-tabs button')], mx = section.querySelector('.rt-mx');
+for (const b of mxTabs) b.addEventListener('click', () => {
+  mx.dataset.c = b.dataset.c; mxTabs.forEach(x => x.setAttribute('aria-pressed', x === b));
+});
 const SNAP_IDLE = 220;
 function snap() {
-  if (tween || touching || seaDrag !== null || performance.now() - lastInput < SNAP_IDLE) return;
+  if (tween || touching || performance.now() - lastInput < SNAP_IDLE) return;
   const r = section.getBoundingClientRect();
   if (r.top > 1 || r.bottom < window.innerHeight - 1 || target <= 0 || target >= 1) return;
   if (STOPS.some(s => Math.abs(s - target) < 0.0015)) return;
@@ -621,7 +668,7 @@ function snap() {
   if (a === undefined || b === undefined) return;
   const f = (target - a) / (b - a);
   const n = scrollDir < 0 ? (f < 0.88 ? a : b) : (f > 0.12 ? b : a);
-  glideTo(n, Math.min(3000, 600 + 30000 * Math.abs(n - target))); tween.p1 = n;
+  glideTo(n, Math.min(3000, 600 + 2300 * N * Math.abs(n - target))); tween.p1 = n;
   lastTarget = n;
 }
 function updateNextBtn() {
