@@ -557,10 +557,6 @@ html[lang="zh"] .home-lead {
 .info-row li p { grid-column: 1 / -1; margin: 2px 0 0; font-size: 16px; color: var(--muted); }
 .info-t { font: 400 13px/1.5 var(--mono); color: var(--muted); white-space: nowrap; }
 .info-row li > a { grid-column: 1 / -1; justify-self: start; }
-html[lang="zh"] .info { font-size: 16px; line-height: 1.7; }
-html[lang="zh"] .info-lead { letter-spacing: 0; line-height: 1.7; }
-html[lang="zh"] .info-p { font-size: 16.5px; line-height: 1.9; }
-html[lang="zh"] .info-row li p { font-size: 15px; }
 @media (max-width: 720px) {
   .info { padding: 92px 20px 64px; }
   .info-p + .info-row { margin-top: 40px; }
