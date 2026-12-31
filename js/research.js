@@ -44,7 +44,7 @@
   // Exact data from Final Report Tables 5, 7, 8, 9, and 10
   const CN_FLOORS = {
     all: {
-      area: '920,220', energy: '73,342,696', eui: '79.6', totalE: 73342696,
+      area: '920,220', energy: '73,342,696', eui: '79.7', totalE: 73342696,
       rows: [
         { k: 'cn.z.rem',   area: '567,626', eui: '93.9',  energy: '53,313,261', v: 53313261 },
         { k: 'cn.z.rest',  area: '19,632',  eui: '258.3', energy: '5,071,326',  v: 5071326  },

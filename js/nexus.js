@@ -11,6 +11,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { placeTags, numberTags } from './tags.js?v=1';
 
 const section = document.getElementById('nexus');
 const canvas = document.getElementById('nexusCanvas');
@@ -256,20 +257,20 @@ const TAGS = [
   { k: 'nx.t.corridor', at: [-955, 1420, 4], s: 5 }, { k: 'nx.t.creative', at: [-230, 1330, 20], s: 5 },
   
   // the link, then section 3 & 4 (scene 6)
-  { k: 'nx.t.verdant', at: [480, 1325, 4], s: 6 }, { k: 'nx.t.westnexus', at: [1000, 1255, 40], s: 6 },
+  { k: 'nx.t.verdant', at: [480, 1325, 4], s: 6, wide: true }, { k: 'nx.t.westnexus', at: [1000, 1255, 40], s: 6 },
   { k: 'nx.t.revival', at: [1450, 1170, 4], s: 6 }, { k: 'nx.t.market', at: [1650, 1110, 14], s: 6 },
   { k: 'nx.t.harmonia', at: [1640, 1290, 50], s: 6 }, { k: 'nx.t.harmonia', at: [1810, 930, 80], s: 6 },
   { k: 'nx.t.horizons', at: [1990, 1260, 60], s: 6 }, { k: 'nx.t.gateway', at: [2230, 1040, 90], s: 6 },
   { k: 'nx.t.interchange', at: [2050, 760, 28], s: 6 }, { k: 'nx.t.greenway', at: [2650, 960, 4], s: 6 },
 ];
 for (const t of TAGS) {
-  const el = document.createElement('div');
-  el.className = 'tag'; el.dataset.key = t.k;
-  el.textContent = window.t ? window.t(t.k) : t.k;
-  labelsEl.appendChild(el);
-  t.el = el; t.p = r2t(...t.at);
+  t.el = document.createElement('div'); t.el.className = 'tag'; t.p = r2t(...t.at);
+  labelsEl.appendChild(t.el);
 }
-document.addEventListener('langchange', () => { for (const t of TAGS) t.el.textContent = window.t(t.k); });
+for (const s of [5, 6]) { // numbers run west to east
+  const card = numberTags(TAGS.filter(t => t.s === s).sort((a, b) => a.at[0] - b.at[0]));
+  card.dataset.k = s; section.querySelector('.captions').append(card); caps.push(card);
+}
 
 // ---------- post: ambient occlusion (desktop) ----------
 let composer = null;
@@ -466,9 +467,9 @@ function applyState(P) {
     let vis = 1 - ramp(Math.abs(u - t.s), 0.2, 0.4);
     tmp.copy(t.p).project(camera);
     if (tmp.z > 1 || loaded < NEED) vis = 0;
-    t.el.style.opacity = vis.toFixed(3);
-    t.el.style.transform = `translate(${(tmp.x * 0.5 + 0.5) * w}px, ${(-tmp.y * 0.5 + 0.5) * h}px) translate(-50%, -100%)`;
+    t.vis = vis; t.x = (tmp.x * 0.5 + 0.5) * w; t.y = (-tmp.y * 0.5 + 0.5) * h;
   }
+  placeTags(TAGS, w);
   barEl.style.height = (P * 100).toFixed(2) + '%';
   if (fadeEl) fadeEl.style.opacity = (1 - ramp(u, 0.2, 0.5)).toFixed(3);
 }

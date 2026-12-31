@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { trees as treeKit } from './trees.js?v=6';
+import { placeTags } from './tags.js?v=1';
 
 const $ = id => document.getElementById(id);
 const section = $('yuyuan'), stage = $('yyStage'), canvas = $('yyCanvas'), labelsEl = $('yyLabels'), loadingEl = $('yyLoading');
@@ -368,19 +369,13 @@ function update(dt) {
   if (sk !== shadowKey) { shadowKey = sk; renderer.shadowMap.needsUpdate = true; }
   place();
   const w = canvas.clientWidth, H = canvas.clientHeight;
-  const small = isSmall(), taken = [];
   for (const t of TAGS) {
     let on = ready && !eye && !walk && t.set === tagSet && (!t.layer || vis[t.layer]);
     tmp.copy(t.p); if (t.layer) tmp.y += G[t.layer].position.y; else if (t.set === 'floors') on = false;
     tmp.project(camera);
-    let x = (tmp.x * .5 + .5) * w; const y = (-tmp.y * .5 + .5) * H;
-    if (on && small) { // phones: keep the label on the screen and drop it if it would cover another
-      const hw = t.el.offsetWidth / 2, hh = t.el.offsetHeight; x = clamp(x, hw + 6, w - hw - 6);
-      if (taken.some(b => Math.abs(b[0] - x) < b[2] + hw + 3 && Math.abs(b[1] - y) < hh + 3)) on = false; else taken.push([x, y, hw]);
-    }
-    t.el.style.opacity = on ? 1 : 0;
-    t.el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
+    t.vis = on ? 1 : 0; t.x = (tmp.x * .5 + .5) * w; t.y = (-tmp.y * .5 + .5) * H;
   }
+  placeTags(TAGS, w);
   return moving;
 }
 

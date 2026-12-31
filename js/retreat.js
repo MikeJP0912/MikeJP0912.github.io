@@ -11,6 +11,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { placeTags } from './tags.js?v=1';
 
 const section = document.getElementById('retreat');
 const canvas = document.getElementById('retreatCanvas');
@@ -297,7 +298,7 @@ function layoutNodes() {
     let best = -Infinity;
     for (const x of [b.min.x, b.max.x]) for (const z of [b.min.z, b.max.z]) {
       const d = x * toward.x + z * toward.z;
-      if (d > best) { best = d; tags[k].anchor.set(x, b.min.y, z); }
+      if (d > best) { best = d; tags[k].anchor.set(x, b.min.y - span * 0.1, z); }
     }
   }
 }
@@ -571,15 +572,16 @@ function applyState(P) {
   // node tags: on the harbour in the masterplan scene, over the blocks in the sea scenes
   const onHarbour = 1 - ramp(Math.abs(u - 4), 0.2, 0.4), onBlocks = ramp(u, 5.8, 6.0) * (1 - ramp(u, 6.25, 6.5));
   const w = canvas.clientWidth, h = canvas.clientHeight;
-  for (const [k, { el, anchor, site }] of Object.entries(tags)) {
-    const blocks = u > 5.5;
+  const blocks = u > 5.5;
+  for (const t of Object.values(tags)) {
+    const { el, anchor, site } = t;
     let vis = blocks ? onBlocks : onHarbour;
     tmp.copy(blocks ? anchor : site).project(camera);
     if (tmp.z > 1 || !loaded) vis = 0;
-    el.style.opacity = vis.toFixed(3);
     el.classList.toggle('below', blocks);
-    el.style.transform = `translate(${(tmp.x * 0.5 + 0.5) * w}px, ${(-tmp.y * 0.5 + 0.5) * h}px) translate(-50%, ${blocks ? '14px' : '-100%'})`;
+    t.vis = vis; t.x = (tmp.x * 0.5 + 0.5) * w; t.y = (-tmp.y * 0.5 + 0.5) * h + (blocks ? 14 + el.offsetHeight : 0);
   }
+  placeTags(Object.values(tags), w);
   barEl.style.height = (P * 100).toFixed(2) + '%';
   if (fadeEl) fadeEl.style.opacity = (1 - ramp(u, 0.2, 0.5)).toFixed(3);
   return swap;

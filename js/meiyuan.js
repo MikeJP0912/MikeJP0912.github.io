@@ -11,6 +11,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeTextures } from './textures.js?v=7';
 import { trees, TREE_KINDS } from './trees.js?v=6';
+import { placeTags, numberTags } from './tags.js?v=1';
 
 const section = document.getElementById('meiyuan');
 const canvas = document.getElementById('meiyuanCanvas');
@@ -1333,24 +1334,23 @@ if (!isSmall) {
 // ---------- labels ----------
 const TAG_GROUPS = ['museum', 'gallery', 'hotel', 'soho', 'heritage', 'truss', 'canopy'];
 const tags = {};
+let tagKey = null;
 function buildTags() {
   for (const g of TAG_GROUPS) {
     if (!groups[g]) continue;
     const el = document.createElement('div');
     el.className = 'tag' + (g === 'truss' || g === 'canopy' ? '' : ' dark');
     el.dataset.key = 'tag.' + g;
-    el.textContent = window.t ? window.t(el.dataset.key) : g;
     labelsEl.appendChild(el);
     const box = new THREE.Box3();
     for (const o of groups[g].children) if (!o.userData.noTag) box.expandByObject(o);
     // anchor in rest position: the group may already be offset by the current scroll state
     const anchor = new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y + 4, (box.min.z + box.max.z) / 2).sub(groups[g].position);
-    tags[g] = { el, anchor };
+    tags[g] = { el, anchor, k: el.dataset.key };
   }
+  tagKey = numberTags(Object.values(tags)); // canopy is last: its row goes when its tag does
+  section.querySelector('.captions').append(tagKey);
 }
-document.addEventListener('langchange', () => {
-  for (const { el } of Object.values(tags)) el.textContent = window.t(el.dataset.key);
-});
 
 // ---------- ribbons: flat stroked paths for axes and flows (Sasaki-style: solid, dashed or running chevrons) ----------
 const TIME = { value: 0 };
@@ -1714,7 +1714,7 @@ const DW_MOVE = 0.45, DW_IN = 0.6, DW_OUT = 0.92; // within each third: camera m
 let dwCover = false;
 // where drawing d sits on screen: as large as fits between the top bar, the side arrows and its caption
 function dwRect(d, w, h) {
-  const x0 = w < 720 ? 12 : 40, x1 = w - (w < 720 ? 12 : 72), y0 = w < 720 ? 64 : 70, y1 = h - (w < 720 ? 70 : 64);
+  const x0 = w < 720 ? 12 : 40, x1 = w - (w < 720 ? 12 : 72), y0 = w < 720 ? 64 : 70, y1 = h - (w < 720 ? 190 : 64); // phones: the key and the arrows go below
   const S = Math.min((x1 - x0) / d.W, (y1 - y0) / d.H);
   return { S, x: (x0 + x1 - d.W * S) / 2, y: (y0 + y1 - d.H * S) / 2 };
 }
@@ -1832,7 +1832,7 @@ function updateChapters(tl) {
     });
   }
   const dw = tl.ch === 'drawings' ? ramp(tl.t, 0, 0.04) : 0; // masterplan caption and tags leave as the camera starts turning
-  return { district: chapterIn(tl, 'district'), flow: f, any: Math.max(chapterIn(tl, 'district'), g, z, f, dw) };
+  return { district: chapterIn(tl, 'district'), flow: f, card: Math.max(g, z, f), any: Math.max(chapterIn(tl, 'district'), g, z, f, dw) };
 }
 
 // ---------- animation state from progress ----------
@@ -1875,17 +1875,31 @@ function applyState(Pn) {
   updateMap(P);
   updateDrawings(tl);
   const chv = updateChapters(tl);
+  // phones: the model moves clear of the card on screen, up from a legend card below it, down from the tall caption
+  // (Activation · Revitalization · Integration) above it
+  if (canvas.clientWidth <= 720) {
+    const cw = canvas.clientWidth, chh = canvas.clientHeight;
+    const off = 120 * chv.card - 0.2 * chh * ramp(P, 0.744, 0.774) * (1 - ramp(P, 0.853, 0.883));
+    if (Math.abs(off) > 0.1) camera.setViewOffset(cw, chh, 0, off, cw, chh);
+    else if (camera.view?.enabled) camera.clearViewOffset();
+  }
 
   // labels: during spread, and in the final plan view (not over the circulation diagram)
   const showTags = Math.max(ramp(p, 0.52, 0.57) * (1 - ramp(p, 0.66, 0.70)), ramp(p, 0.90, 0.95)) * (1 - chv.any);
   const w = canvas.clientWidth, h = canvas.clientHeight;
-  for (const [g, { el, anchor }] of Object.entries(tags)) {
+  for (const [g, t] of Object.entries(tags)) {
     let vis = showTags;
     if (g === 'canopy' && p > 0.85) vis = 0;
-    tmp.copy(anchor).add(groups[g].position).project(camera);
+    tmp.copy(t.anchor).add(groups[g].position).project(camera);
     if (tmp.z > 1) vis = 0;
-    el.style.opacity = vis.toFixed(3);
-    el.style.transform = `translate(${(tmp.x * 0.5 + 0.5) * w}px, ${(-tmp.y * 0.5 + 0.5) * h}px) translate(-50%, -100%)`;
+    t.vis = vis; t.x = (tmp.x * 0.5 + 0.5) * w; t.y = (-tmp.y * 0.5 + 0.5) * h;
+  }
+  placeTags(Object.values(tags), w);
+  if (tagKey) {
+    tagKey.style.opacity = showTags.toFixed(3);
+    tagKey.style.visibility = showTags > 0.001 ? 'visible' : 'hidden';
+    tagKey.style.transform = 'none';
+    if (tags.canopy) tagKey.querySelector('li:last-child').style.display = p > 0.85 ? 'none' : '';
   }
 
   // captions (data-from / data-to are section progress)
