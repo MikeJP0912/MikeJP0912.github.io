@@ -1,6 +1,6 @@
 // Interactive drone station. Geometry from Rhino (data.js), part notes from scripts/station_spec.py. Meters, z up.
 (async () => {                                     // classic script with dynamic import, so double-clicking index.html works
-const THREE = await import("three"), { OrbitControls } = await import("three/addons/controls/OrbitControls.js");
+const THREE = await import("three"), { OrbitControls } = await import("three/addons/controls/OrbitControls.js"), { Line2 } = await import("three/addons/lines/Line2.js"), { LineGeometry } = await import("three/addons/lines/LineGeometry.js"), { LineMaterial } = await import("three/addons/lines/LineMaterial.js");
 
 const S = window.STATION, SP = S.spec, C = SP.comp, F = SP.facts, M = S.meta, $ = i => document.getElementById(i);
 const { B, D, DZ, SH } = M, FT = .3048, V3 = (x, y, z) => new THREE.Vector3(x, y, z), rad = d => d * Math.PI / 180;
@@ -104,18 +104,15 @@ const tether = lineObj("#191919", 2), drop = lineObj("#d9581a", 2, .7), trail = 
 const L0 = M.loaders[0], L1 = M.loaders[1], YARD = V3(151.6, 49.8, .02);
 { const g = new THREE.BufferGeometry().setFromPoints([V3(HOOK.x, HOOK.y, .03), V3(mix(HOOK.x, YARD.x, .68), mix(HOOK.y, YARD.y, .68), .03)]); const l = new THREE.Line(g, new THREE.LineDashedMaterial({ color: "#8d8c86", dashSize: 2, gapSize: 1.6 })); l.computeLineDistances(); dest.add(l); }
 
-// power flow particles
+// power flow: dashed lines that move from source to pads. Lines that share a cable start at the same point, so their dashes coincide.
 const FL = M.lines, tr = [], ry = FL.riser.at(-1);
 for (const y of [7.03, D - 7.03]) for (const x of [1.2, 23.5]) tr.push([[ry[0], ry[1], DZ + .1], [ry[0], D - 7.03, DZ + .1], ...(y < 9 ? [[ry[0], 7.03, DZ + .1]] : []), [x, y, DZ + .1]]);
 for (const [, g, x, sy] of M.stations) { const y = g < 2 ? 7.03 : D - 7.03, d = g < 2 ? -1 : 1; tr.push([[x, y, DZ + .1], [x, y + d * .5, DZ + .3], [x, sy - d * .7, DZ + .3]]); }
-const flows = [["grid", FL.grid, "#e06a1c"], ["grid", FL.feed, "#e06a1c"], ["pv", FL.pv, "#2f6fb3"], ["ess", FL.ess, "#3f8f4c"], ["out", FL.riser, "#e06a1c"], ...tr.map(t => ["out", t, "#e06a1c"])].map(([k, pts, col]) => {
-  const p = pts.map(a => V3(...a)), len = [0]; for (let i = 1; i < p.length; i++) len.push(len[i - 1] + p[i].distanceTo(p[i - 1]));
-  const n = Math.max(2, Math.round(len.at(-1) / .9)), im = new THREE.InstancedMesh(new THREE.SphereGeometry(.13, 10, 8), new THREE.MeshBasicMaterial({ color: col, depthTest: false, transparent: true }), n);
-  im.renderOrder = 9; im.frustumCulled = false; scene.add(im); return { k, p, len, n, im };
+const DASH = [.95, .6], flowMat = {}, fmat = (col, w) => flowMat[col + w] ||= new LineMaterial({ color: col, linewidth: w, dashed: true, dashSize: DASH[0], gapSize: DASH[1], depthTest: false, transparent: true });
+const flows = [[FL.grid, "#e06a1c", 3], [FL.feed, "#e06a1c", 3], [FL.pv, "#2f6fb3", 3], [FL.ess, "#3f8f4c", 3], [FL.riser, "#e06a1c", 3], ...tr.map(t => [t, "#e06a1c", t[0][2] === DZ + .1 && t.length > 2 && t[0][0] === ry[0] ? 2.4 : 1.8])].map(([pts, col, w]) => {
+  const l = new Line2(new LineGeometry().setPositions(pts.flat()), fmat(col, w)); l.computeLineDistances(); l.renderOrder = 9; l.frustumCulled = false; l.visible = false; scene.add(l); return l;
 });
-const at = (f, s) => { let i = 1; while (i < f.len.length - 1 && f.len[i] < s) i++; return f.p[i - 1].clone().lerp(f.p[i], clamp((s - f.len[i - 1]) / (f.len[i] - f.len[i - 1] || 1))); };
-const tm = new THREE.Matrix4();
-function flow(on, t) { for (const f of flows) { f.im.visible = on; if (!on) continue; const L = f.len.at(-1); for (let i = 0; i < f.n; i++) { const p = at(f, ((i / f.n + t * 2.2 / L) % 1) * L); f.im.setMatrixAt(i, tm.makeTranslation(p.x, p.y, p.z)); } f.im.instanceMatrix.needsUpdate = true; } }
+function flow(on, t) { for (const l of flows) l.visible = on; if (on) for (const k in flowMat) flowMat[k].dashOffset = -(t * 1.6 % (DASH[0] + DASH[1])); }
 
 // charging ring
 const glow = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.14, 56), new THREE.MeshBasicMaterial({ color: "#2f8fd6", transparent: true, depthWrite: false, side: THREE.DoubleSide })); scene.add(glow);
