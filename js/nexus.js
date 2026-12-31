@@ -28,7 +28,7 @@ const CX = 1100, CY = 1300;
 const r2t = (X, Y, Z = 0) => new THREE.Vector3(X - CX, Z, -(Y - CY)); // Rhino plan point -> scene
 
 // ---------- scenes (one scroll stop each; u = scene index) ----------
-// Every change of scene is a camera move: a sheet fades out, the model turns into the next view, the next sheet fades in.
+// A change of scene is a camera move, except between the sheets in DIRECT: a sheet fades out, the model turns into the next view, the next sheet fades in.
 // Under a drawing the camera sits on that drawing's own view (reg:), so the model lines up with it before it appears.
 const SCENES = [
   { view: 'title' },   // 0 title over the finished corridor
@@ -41,7 +41,7 @@ const SCENES = [
   { view: 'net' },     // 7 blue-green network (sheet, a plan drawn on the model's coordinates)
   { view: 'walk' },    // 8 walkable reach (sheet)
   { view: 'height' },  // 9 building heights (sheet)
-  { view: 'close' },   // 10 toolkit (sheet): in close among the new blocks
+  { view: 'close' },   // 10 toolkit (sheet)
   { view: 'mp' },      // 11 masterplan (sheet)
   { view: 'axw' },     // 12 axonometric, west (sheet)
   { view: 'axe' },     // 13 axonometric, east (sheet)
@@ -384,6 +384,8 @@ function frameView(v) {
 const HAS_SHEET = new Set(sheets.map(s => +s.dataset.k));
 // between two model scenes the camera moves over the whole step; next to a sheet it moves only while no sheet covers it
 const MOVE = [0.28, 0.72], SHEET_IN = [-0.3, -0.04], SHEET_OUT = [0.04, 0.3];
+// sheets that change straight into the next one, with no model in between: the next sheet fades in over this one
+const DIRECT = new Set([7, 8, 9, 10, 11, 12]), DIRECT_IN = [0.2, 0.8]; // every drawing from 7 blue-green network to 13 axonometric, east
 function viewAt(u) {
   const i = Math.min(N - 1, Math.floor(u));
   const t = HAS_SHEET.has(i) || HAS_SHEET.has(i + 1) ? ramp(u - i, ...MOVE) : ease(clamp01(u - i));
@@ -419,7 +421,9 @@ function applyState(P) {
   cover = false;
   for (const s of sheets) {
     const k = +s.dataset.k;
-    const o = Math.min(ramp(u, k + SHEET_IN[0], k + SHEET_IN[1]), 1 - ramp(u, k + SHEET_OUT[0], k + SHEET_OUT[1]));
+    const fadeIn = DIRECT.has(k - 1) ? ramp(u, k - 1 + DIRECT_IN[0], k - 1 + DIRECT_IN[1]) : ramp(u, k + SHEET_IN[0], k + SHEET_IN[1]);
+    const stay = DIRECT.has(k) ? +(u < k + DIRECT_IN[1]) : 1 - ramp(u, k + SHEET_OUT[0], k + SHEET_OUT[1]);
+    const o = Math.min(fadeIn, stay);
     if (u > k - 1.5 && !s.dataset.eager) { s.dataset.eager = 1; s.querySelectorAll('img[loading="lazy"]').forEach(im => { im.loading = 'eager'; }); }
     s.style.opacity = o.toFixed(3);
     s.style.visibility = o > 0.001 ? 'visible' : 'hidden';
@@ -504,6 +508,8 @@ const STOPS = SCENES.map((_, k) => k / N);
 let tween = null;
 const scrollForP = p => section.offsetTop + p * (section.offsetHeight - window.innerHeight);
 function glideTo(pn, dur) {
+  const lo = Math.min(pn, target) * N, hi = Math.max(pn, target) * N, k = Math.floor(lo + 0.05);
+  if (DIRECT.has(k) && hi < k + 1.05) dur = 1100; // a direct change is quick: there is no camera move to follow
   tween = { y0: window.scrollY, y1: scrollForP(pn), t0: performance.now(), dur: reduced ? 0 : dur ?? Math.min(6000, 2600 + 26000 * Math.abs(pn - target)) };
 }
 const nextBtn = document.getElementById('nexusNext'), prevBtn = document.getElementById('nexusPrev');
